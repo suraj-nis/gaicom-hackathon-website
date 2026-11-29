@@ -212,8 +212,8 @@ details summary{cursor:pointer}
 .modal .row{justify-content:flex-end;margin-top:18px}
 @media(max-width:600px){.modal-bg{align-items:flex-end;padding:0}.modal{max-width:none;border-radius:24px 24px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom));animation:sheet .3s var(--ease)}.modal::before{content:"";display:block;width:40px;height:5px;border-radius:9px;background:#d7dbea;margin:-6px auto 14px}.modal .row button{flex:1}}
 /* toast */
-#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,140%);background:#0d1130;color:#fff;padding:12px 18px;border-radius:14px;display:flex;align-items:center;gap:10px;font-size:15px;z-index:60;box-shadow:0 14px 40px #05081f55;transition:transform .35s var(--ease);max-width:calc(100% - 32px)}
-#toast.show{transform:translate(-50%,0)}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,140%);background:#0d1130;color:#fff;padding:12px 18px;border-radius:14px;display:flex;align-items:center;gap:10px;font-size:15px;z-index:60;box-shadow:0 14px 40px #05081f55;transition:transform .35s var(--ease),opacity .25s,visibility .35s;max-width:calc(100% - 32px);opacity:0;visibility:hidden}
+#toast.show{transform:translate(-50%,0);opacity:1;visibility:visible}
 #toast .ck{width:26px;height:26px;border-radius:50%;background:var(--ok);display:grid;place-items:center;flex:none}
 #toast .ck svg.i{width:16px;height:16px;stroke-width:3;stroke-dasharray:24;stroke-dashoffset:24}
 #toast.show .ck svg.i{animation:draw .45s .15s forwards}
@@ -329,15 +329,15 @@ function toast(msg) {
     cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, w, h);
     const gap = w < 600 ? 14 : 18, rows = Math.ceil(h / 9) + 6;
     for (let r = 0; r < rows; r++) {
-      const depth = r / rows, y0 = h * 0.25 + r * 9;
+      const depth = r / rows, y0 = h * 0.32 + r * 9;
       for (let x = (r % 2) * gap / 2; x < w + gap; x += gap) {
         const k = x / w;
-        const y = y0 + Math.sin(k * 5.5 + t + r * 0.32) * (8 + 24 * k) * (0.4 + depth) - k * h * 0.45;
+        const y = y0 + Math.sin(k * 5 + t + r * 0.3) * (12 + 34 * k) * (0.45 + depth) - k * h * 0.55;
         if (y < -4 || y > h + 4) continue;
-        const a = Math.max(0, Math.min(1, k * 1.4 - 0.2)) * (0.15 + 0.6 * depth);
+        const a = Math.max(0, Math.min(1, k * 1.25 - 0.05)) * (0.28 + 0.72 * depth);
         if (a < 0.02) continue;
         cx.fillStyle = `rgba(${(90 + 50 * k) | 0},${(120 + 40 * depth) | 0},255,${a.toFixed(3)})`;
-        cx.beginPath(); cx.arc(x, y, 0.6 + 1.6 * depth * k, 0, 6.283); cx.fill();
+        cx.beginPath(); cx.arc(x, y, 0.8 + 2.2 * depth * (0.35 + k), 0, 6.283); cx.fill();
       }
     }
     if (!still && !document.hidden) { t += 0.012; running = true; requestAnimationFrame(frame); }
