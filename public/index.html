@@ -686,7 +686,11 @@ function renderScoreSheet() {
     </div>
     <div class="totalbar" id="tbar"><div class="ring"><svg viewBox="0 0 66 66"><circle class="bg" cx="33" cy="33" r="28"/><circle class="fg" id="ringfg" cx="33" cy="33" r="28" stroke-dasharray="175.9" stroke-dashoffset="175.9"/></svg><span class="n" id="tot">0.0</span></div>
     <div class="mid"><div class="lbl" id="totmax"></div><div class="msg" id="tmsg"></div></div><button class="primary" id="submit">${existing ? "Update score" : "Submit score"}</button></div>`, true);
-  document.getElementById("back").onclick = () => { J.view = "teams"; renderJudge(); };
+  document.getElementById("back").onclick = async () => {
+    const saved = existing?.scores || {}, dirty = rub.some(c => J.draft[c.id] != null && J.draft[c.id] !== saved[c.id]);
+    if (dirty && !await modal({ title: "Leave without saving?", body: `<p>Your changes for ${esc(team.name)} haven't been ${existing ? "updated" : "submitted"} yet.</p>`, ok: "Leave", cancel: "Keep scoring", danger: true })) return;
+    J.view = "teams"; renderJudge();
+  };
   $app.querySelectorAll(".crit[data-crit]").forEach(crit => {
     const cid = crit.dataset.crit, out = crit.querySelector("output"), sl = crit.querySelector(".slider");
     const set = (v, bump = true) => {
@@ -700,6 +704,7 @@ function renderScoreSheet() {
     };
     sl.addEventListener("input", () => set(Number(sl.value), false));
     sl.addEventListener("change", () => set(Number(sl.value)));
+    sl.addEventListener("click", () => { if (J.draft[cid] == null) set(Number(sl.value)); });
     crit.querySelectorAll("[data-q]").forEach(q => q.onclick = () => set(Number(q.dataset.q)));
     crit.querySelectorAll("[data-n]").forEach(n => n.onclick = () => set((J.draft[cid] ?? 3) + Number(n.dataset.n) / 10));
   });
@@ -813,6 +818,12 @@ function renderAdmin() {
 let pendingRender = false;
 document.addEventListener("focusout", () => setTimeout(() => { if (pendingRender && route() === "admin") { pendingRender = false; renderAdmin(); } }, 150));
 
+// first name, plus last initial when two judges share a first name
+function shortName(j, all) {
+  const parts = String(j.name).trim().split(/\s+/), first = parts[0];
+  const clash = all.some(o => o.id !== j.id && String(o.name).trim().split(/\s+/)[0].toLowerCase() === first.toLowerCase());
+  return clash ? (parts.length > 1 ? `${first} ${parts[parts.length - 1][0]}.` : j.name) : first;
+}
 const divToggle = () => `<div class="seg" role="tablist">${["HS","MS"].map(d => `<button data-div="${d}" class="${A.div === d ? "on" : ""}">${DIV[d]}</button>`).join("")}</div>`;
 function bindDiv(el) { el.querySelectorAll("[data-div]").forEach(b => b.onclick = () => { A.div = b.dataset.div; renderAdmin(); }); }
 
@@ -844,7 +855,7 @@ function adminBoard(el) {
           <div class="sub">${r.mine.length}/${judges.length} judges scored</div>
           <div class="bar"><span style="width:${r.avg != null && max ? Math.round(100 * r.avg / max) : 0}%"></span></div></div>
         <div class="avg">${r.avg != null ? fmt(r.avg) : "–"}</div>
-        ${judges.length ? `<div class="js">${judges.map(j => { const s = r.mine.find(x => x.judgeId === j.id); return s ? `<span class="jchip">${esc(j.name.split(" ")[0])} <b>${fmt(s.total)}</b><button title="Reset this score" aria-label="Reset ${esc(j.name)}'s score" data-del="${esc(s.id)}">${ic("x")}</button></span>` : `<span class="jchip miss">${esc(j.name.split(" ")[0])} –</span>`; }).join("")}</div>` : ""}
+        ${judges.length ? `<div class="js">${judges.map(j => { const s = r.mine.find(x => x.judgeId === j.id); return s ? `<span class="jchip" title="${esc(j.name)}">${esc(shortName(j, judges))} <b>${fmt(s.total)}</b><button title="Reset this score" aria-label="Reset ${esc(j.name)}'s score" data-del="${esc(s.id)}">${ic("x")}</button></span>` : `<span class="jchip miss" title="${esc(j.name)}">${esc(shortName(j, judges))} –</span>`; }).join("")}</div>` : ""}
       </div>`; }).join("")}</div>`}
     </div>
     ${sc.length ? `<div class="card"><h2>${ic("list")} Criterion averages</h2><div class="scroll"><table><thead><tr><th>Team</th>${S.config.rubric.map(c => `<th class="num">${esc(c.name)}</th>`).join("")}</tr></thead><tbody>
@@ -908,9 +919,9 @@ function adminTeams(el) {
   el.querySelectorAll("[data-rmt]").forEach(b => b.onclick = async () => {
     const t = S.teams.find(x => x.id === b.dataset.rmt), n = S.scores.filter(s => s.teamId === t.id).length;
     const kids = (S.participants || []).filter(p => p.teamId === t.id);
-    if (await modal({ title: `Remove ${t.name}?`, body: `<p>${n ? `This team has ${n} scores. They'll stay in the database but the team disappears from the leaderboard.` : "The team will disappear for judges right away."}${kids.length ? ` Its ${kids.length} participants will be removed from check-in too.` : ""}</p>`, ok: "Remove", danger: true })) { const bt = writeBatch(db); kids.forEach(p => bt.delete(doc(db, "participants", p.id))); bt.delete(doc(db, "teams", t.id)); await bt.commit(); toast(`Removed ${t.name}`); }
+    if (await modal({ title: `Remove ${t.name}?`, body: `<p>${n ? `This team has ${n} ${n === 1 ? "score" : "scores"}. They'll stay in the database but the team disappears from the leaderboard.` : "The team will disappear for judges right away."}${kids.length ? ` Its ${kids.length} ${kids.length === 1 ? "participant" : "participants"} will be removed from check-in too.` : ""}</p>`, ok: "Remove", danger: true })) { const bt = writeBatch(db); kids.forEach(p => bt.delete(doc(db, "participants", p.id))); bt.delete(doc(db, "teams", t.id)); await bt.commit(); toast(`Removed ${t.name}`); }
   });
-  el.querySelectorAll("[data-ren]").forEach(b => b.onclick = () => renameTeam(b.dataset.ren));
+  el.querySelectorAll("[data-ren]").forEach(b => b.onclick = async () => { const t = S.teams.find(x => x.id === b.dataset.ren), v = await promptText("Rename team", t.name); if (v && v !== t.name) { await updateDoc(doc(db, "teams", t.id), { name: v }); toast("Renamed"); } });
   el.querySelector("#seed").onclick = async () => {
     const batch = writeBatch(db); let n = 0;
     for (const d of ["MS","HS"]) ROSTER_2026[d].forEach((name, i) => { if (!S.teams.some(t => t.division === d && t.name.toLowerCase() === name.toLowerCase())) { batch.set(doc(collection(db, "teams")), { name, division: d, order: i }); n++; } });
@@ -918,16 +929,12 @@ function adminTeams(el) {
     await modal({ title: n ? `Added ${n} teams` : "Nothing to add", body: n ? "<p>Check both divisions.</p>" : "<p>All 2026 teams are already here.</p>", cancel: null });
   };
 }
-async function renameTeam(id) {
-  const t = S.teams.find(x => x.id === id);
-  const root = document.getElementById("modalRoot");
-  const p = modal({ title: "Rename team", body: `<input id="rn" aria-label="New team name">`, ok: "Save" });
-  const inp = root.querySelector("#rn"); inp.value = t.name; inp.focus();
-  let val = t.name; inp.oninput = () => val = inp.value;
-  if (await p && val.trim()) await updateDoc(doc(db, "teams", id), { name: val.trim() });
-}
 
 // ---------- check-in (organizers only) ----------
+function showCopyBox(title, text) {
+  modal({ title: `Copy ${title.toLowerCase()}`, body: `<p class="muted">Your browser blocked automatic copying. Select the text below and copy it.</p><textarea id="cpbox" readonly style="min-height:${text.length > 80 ? 180 : 70}px;font-size:14px"></textarea>`, ok: "Done", cancel: null });
+  const t = document.getElementById("cpbox"); t.value = text; t.focus(); t.select();
+}
 async function promptText(title, current = "", ok = "Save") {
   const root = document.getElementById("modalRoot");
   const p = modal({ title, body: `<input id="pt" aria-label="${esc(title)}" autocomplete="off">`, ok });
@@ -965,7 +972,7 @@ function adminCheckin(el) {
       <div class="search">${ic("search")}<input id="ciq" type="search" placeholder="Search a student or team" value="${esc(A.q || "")}" aria-label="Search participants" autocomplete="off"></div>
       <div class="row" style="margin-top:10px;justify-content:space-between">
         <div class="filters">${[["all","All",all.length],["none","Nobody here",none.length],["part","Partial",part.length],["full","Full",full.length]].map(([k,l,n]) => `<button class="chipbtn ${A.filter === k ? "on" : ""}" data-f="${k}">${l} <span style="opacity:.7">${n}</span></button>`).join("")}</div>
-        <div class="row" style="gap:6px"><button class="small" id="ciexport">${ic("copy")} Copy attendance</button><button class="small ${A.edit ? "primary" : ""}" id="ciedit">${ic("edit")} ${A.edit ? "Done editing" : "Edit roster"}</button></div>
+        <div class="row" style="gap:6px"><button class="small" id="ciexport">${ic("upload")} Download attendance</button><button class="small ${A.edit ? "primary" : ""}" id="ciedit">${ic("edit")} ${A.edit ? "Done editing" : "Edit roster"}</button></div>
       </div>
     </div>
     ${!teams.length ? `<p class="muted">No teams in this division yet.</p>` : !shown.length ? `<p class="muted">No teams match.</p>` : ""}
@@ -984,7 +991,7 @@ function adminCheckin(el) {
   el.querySelectorAll("[data-jump]").forEach(b => b.onclick = () => { A.filter = "all"; A.q = ""; adminCheckin(el); const t = document.getElementById("team-" + b.dataset.jump); t?.scrollIntoView({ behavior: "smooth", block: "center" }); t?.classList.add("flash"); setTimeout(() => t?.classList.remove("flash"), 1600); });
   el.querySelector("#ciedit").onclick = () => { A.edit = !A.edit; adminCheckin(el); };
   el.querySelectorAll("[data-p]").forEach(b => b.onclick = async () => {
-    const p = ps.find(x => x.id === b.dataset.p), now = !p.checkedIn;
+    const p = ps.find(x => x.id === b.dataset.p), now = !b.classList.contains("in");
     b.classList.toggle("in", now); b.querySelector(".t").textContent = now ? "Here" : "Not here";
     try {
       await updateDoc(doc(db, "participants", p.id), now ? { checkedIn: true, checkedInAt: serverTimestamp(), checkedInBy: S.user.email } : { checkedIn: false, checkedInAt: deleteField(), checkedInBy: deleteField() });
@@ -1017,7 +1024,12 @@ function adminCheckin(el) {
     const rows = [["Division","Team","Name","Checked in","Time"], ...ps.slice().sort((a,b) => a.division.localeCompare(b.division) || tName(a.teamId).localeCompare(tName(b.teamId)) || a.name.localeCompare(b.name))
       .map(p => [DIV[p.division] || p.division, tName(p.teamId), p.name, p.checkedIn ? "Yes" : "No", p.checkedIn ? timeStr(p.checkedInAt) : ""])];
     const csv = rows.map(r => r.map(c => /[",\n]/.test(c) ? `"${String(c).replace(/"/g, '""')}"` : c).join(",")).join("\n");
-    try { await navigator.clipboard.writeText(csv); toast(`Copied ${ps.length} rows. Paste into Google Sheets`); } catch { toast("Couldn't copy. Allow clipboard access and try again"); }
+    try {
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" }));
+      a.download = `gaicom-attendance-${new Date().toISOString().slice(0, 10)}.csv`; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      toast(`Downloaded attendance (${ps.length} students)`);
+    } catch { showCopyBox("Attendance", csv); }
   };
 }
 
@@ -1071,7 +1083,7 @@ function adminSettings(el) {
     <div id="amsg"></div></div>
     <div class="card"><h2>${ic("lock")} Scoring</h2><p class="muted" style="margin-top:-2px">Close scoring when judging ends. Judges then can't submit or edit anything.</p>
     <div class="switch"><button class="tog ${S.config.locked ? "off" : ""}" id="lock" role="switch" aria-checked="${!S.config.locked}" aria-label="Scoring open"></button><b>${S.config.locked ? "Scoring is closed" : "Scoring is open"}</b></div></div>`;
-  el.querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); toast("Link copied"); } catch { b.textContent = "Select & copy"; } });
+  el.querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); toast("Link copied"); } catch { showCopyBox("Link", b.dataset.copy); } });
   el.querySelector("#adda").onsubmit = async e => {
     e.preventDefault();
     const em = el.querySelector("#ae").value.trim().toLowerCase(), k = emailKey(em);
