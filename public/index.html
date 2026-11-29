@@ -553,6 +553,8 @@ let J = { div: "MS", view: "teams", teamId: null, draft: {}, msg: "", pick: null
 let stopScores = null;
 const myKey = () => (S.user && !S.user.isAnonymous && S.user.email) ? emailKey(S.user.email) : null;
 const myJudge = () => { const k = myKey(); return k ? S.judges.find(j => j.emailKey === k) : null; };
+// only this judge entry's scores (an email reused after a judge was removed/re-added must not inherit old scores)
+const myScores = () => { const me = myJudge(); return me ? S.scores.filter(s => s.judgeId === me.id) : []; };
 
 async function startJudge(div) {
   J = { div, view: "teams", teamId: null, draft: {}, msg: "", pick: null, err: "" };
@@ -637,7 +639,7 @@ function renderSignIn() {
 
 function renderTeamList() {
   const teams = S.teams.filter(t => t.division === J.div);
-  const done = new Map(S.scores.map(s => [s.teamId, s]));
+  const done = new Map(myScores().map(s => [s.teamId, s]));
   const nDone = teams.filter(t => done.has(t.id)).length;
   const rubricReady = S.config.rubric.length > 0;
   const me = myJudge();
@@ -657,7 +659,7 @@ function renderTeamList() {
   bindSignOut();
   $app.querySelectorAll("[data-t]").forEach(b => b.onclick = () => {
     J.view = "score"; J.teamId = b.dataset.t;
-    const s = S.scores.find(x => x.teamId === J.teamId);
+    const s = myScores().find(x => x.teamId === J.teamId);
     J.draft = s ? { ...(s.scores || {}) } : {};
     renderJudge();
   });
@@ -670,7 +672,7 @@ function draftTotal() {
 function renderScoreSheet() {
   const team = S.teams.find(t => t.id === J.teamId);
   if (!team) { J.view = "teams"; return renderTeamList(); }
-  const existing = S.scores.find(s => s.teamId === team.id);
+  const existing = myScores().find(s => s.teamId === team.id);
   const rub = S.config.rubric;
   paint("sheet-" + team.id, `<button class="backlink" id="back">${ic("left")} All teams</button>
     <div class="card"><div class="sheethead">${avatar(team.name, "lg")}<div class="grow"><h2>${esc(team.name)}</h2>
@@ -720,7 +722,7 @@ function animateNumber(el, to) {
 }
 
 function tieWith(total) {
-  const s = S.scores.find(x => x.totalKey === totalKey(total) && x.teamId !== J.teamId);
+  const s = myScores().find(x => x.totalKey === totalKey(total) && x.teamId !== J.teamId);
   return s ? (S.teams.find(t => t.id === s.teamId)?.name || "another team") : null;
 }
 
@@ -728,7 +730,7 @@ function updateTotalBar(first = false) {
   const rub = S.config.rubric, t = draftTotal(), max = weightSum() * 5;
   const missing = rub.filter(c => J.draft[c.id] == null).length;
   const tie = missing ? null : tieWith(t);
-  const existing = S.scores.find(s => s.teamId === J.teamId);
+  const existing = myScores().find(s => s.teamId === J.teamId);
   const same = existing && !missing && existing.totalKey === totalKey(t) && rub.every(c => existing.scores?.[c.id] === J.draft[c.id]);
   const totEl = document.getElementById("tot");
   if (first) { shownTotal = t; totEl.textContent = fmt(t); } else animateNumber(totEl, t);
@@ -748,7 +750,7 @@ function updateTotalBar(first = false) {
 
 async function submitScore() {
   const team = S.teams.find(t => t.id === J.teamId), me = myJudge(), t = draftTotal(), key = totalKey(t);
-  const existing = S.scores.find(s => s.teamId === team.id);
+  const existing = myScores().find(s => s.teamId === team.id);
   const breakdown = S.config.rubric.map(c => `<tr><td>${esc(c.name)}</td><td class="num">${J.draft[c.id].toFixed(1)}</td></tr>`).join("") + `<tr><td><b>Total</b></td><td class="num"><b>${fmt(t)}</b></td></tr>`;
   if (!await modal({ title: `${existing ? "Update" : "Submit"} ${fmt(t)} for ${team.name}?`, body: `<table>${breakdown}</table>`, ok: existing ? "Update score" : "Submit score" })) return;
   const btn = document.getElementById("submit"); if (btn) { btn.disabled = true; btn.innerHTML = `<span class="spin"></span>`; }
