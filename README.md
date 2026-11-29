@@ -29,8 +29,7 @@ Open the link → **I'm an organizer**, then sign in with an approved Google acc
 | Tab | What it does |
 |---|---|
 | **Check-in** | Front-desk check-in, team by team with each participant. Tap a name to check them in (tap again to undo), **All** checks in a whole team. Teams with nobody here turn red and are listed at the top once check-in starts. Search, filters (Nobody here / Partial / Full), **Edit roster** to add/rename/remove participants, and **Download attendance** (CSV file; opens in Google Sheets or Excel, e.g. for awards). |
-| **Leaderboard** | Live ranking per division (average of judges' totals), each judge's score, criterion averages, and a **Still scoring** list of judges who haven't finished. **×** deletes a score so a judge can redo it. When scoring is closed, a **Final results** card shows the top 3 per division with the members who checked in (for awards). |
-| **Rubric** | Add or edit criteria (name + description; all count equally), or paste/upload a list (`Name \| description`, one per line). **Publish** pushes it to judges instantly. |
+| **Leaderboard** | Three sub-tabs per division. **Ranking**: live ranking (average of judges' totals), each judge's total, and a **Still scoring** list; when scoring is closed, a **Final results** card shows the top 3 with the members who checked in. **Judge scores**: every judge's score for every criterion, team by team, with averages. **Category awards**: the top 3 teams in each rubric criterion (for prizes like "Most creative"), with ties flagged. **×** deletes a score so a judge can redo it. |
 | **Teams** | Add, rename, remove teams per division. **Load 2026 team names** adds this year's 13 teams. |
 | **Judges** | Add judges with **name + email** to the Middle School or High School panel. |
 | **Links & settings** | Copy the site link, **add/remove admins**, and **Close scoring** when judging ends (nobody can submit or edit after that). |
@@ -42,7 +41,7 @@ Open the link → **I'm an organizer**, then sign in with an approved Google acc
 ## Event-day checklist
 
 - [ ] Rosters correct (Check-in → Edit roster)
-- [ ] Rubric published (Rubric tab)
+- [ ] Rubric is final (it's set in the code; ask whoever maintains the site to update it)
 - [ ] All judges added with the right email and panel (Judges tab)
 - [ ] The link posted in the judges' group chat
 - [ ] Ask judges to sign in **before** presentations start

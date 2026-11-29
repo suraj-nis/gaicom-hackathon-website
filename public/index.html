@@ -203,6 +203,8 @@ mark{background:#fff3b0;border-radius:4px;padding:0 2px}
 .tabs button.on{background:var(--ink);color:#fff}
 .seg{display:inline-flex;padding:4px;background:#e9ecf6;border-radius:14px;margin-bottom:14px;gap:4px}
 .seg button{border:0;background:transparent;min-height:38px;border-radius:10px;color:var(--muted);font-size:14px}
+.subtabs{display:flex;width:100%;max-width:520px}.subtabs button{flex:1}
+table.sheet tr.miss td{color:var(--muted)}table.sheet tr.avgrow td{background:#f4f6fd;border-bottom:0}
 .seg button.on{background:#fff;color:var(--ink);box-shadow:0 2px 8px #0d11301a}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(46%,170px),1fr));gap:10px;margin-bottom:14px}
 .stat{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--shadow)}
@@ -541,7 +543,7 @@ function renderHome() {
   hero("GAICOM Hackathon 2026", "Welcome! Tell us who you are to get started.", true);
   paint("home", `<div class="choices stagger">
     ${choice("#judge", ic("clip"), "I'm a judge", "Score the teams as they present.")}
-    ${choice("#admin", ic("chart"), "I'm an organizer", "Live leaderboard, rubric, teams and judges.")}
+    ${choice("#admin", ic("chart"), "I'm an organizer", "Check-in, live leaderboard, teams and judges.")}
   </div>`, true);
 }
 
@@ -803,9 +805,9 @@ async function submitScore() {
 // =====================================================================
 // ADMIN SIDE
 // =====================================================================
-let A = { tab: "checkin", div: "HS", q: "", filter: "all", edit: false };
+let A = { tab: "checkin", sub: "rank", div: "HS", q: "", filter: "all", edit: false };
 function startAdmin() {
-  hero("Organizer dashboard", "Live leaderboard, rubric, teams and judge panels.");
+  hero("Organizer dashboard", "Check-in, live leaderboard, teams and judge panels.");
   const who = document.getElementById("who");
   if (!S.user || S.user.isAnonymous) {
     paint("admin-signin", `<a class="backlink" href="#">${ic("left")} Back</a>
@@ -837,10 +839,10 @@ function renderAdminDenied() {
 function renderAdmin(force = false) {
   if (!S.judgesLoaded) return;
   if (!force && document.activeElement && $app.contains(document.activeElement) && ["INPUT","TEXTAREA"].includes(document.activeElement.tagName)) { pendingRender = true; return; }
-  const tabs = [["checkin","Check-in","ticket"],["board","Leaderboard","trophy"],["rubric","Rubric","list"],["teams","Teams","users"],["judges","Judges","judge"],["settings","Links & settings","sliders"]];
-  paint("admin-" + A.tab + "-" + A.div, `<div class="tabs" role="tablist">${tabs.map(([k,l,i]) => `<button role="tab" aria-selected="${A.tab === k}" data-tab="${k}" class="${A.tab === k ? "on" : ""}">${ic(i)} ${l}</button>`).join("")}</div><div id="pane"></div>`);
+  const tabs = [["checkin","Check-in","ticket"],["board","Leaderboard","trophy"],["teams","Teams","users"],["judges","Judges","judge"],["settings","Links & settings","sliders"]];
+  paint("admin-" + A.tab + "-" + A.div + (A.tab === "board" ? "-" + A.sub : ""), `<div class="tabs" role="tablist">${tabs.map(([k,l,i]) => `<button role="tab" aria-selected="${A.tab === k}" data-tab="${k}" class="${A.tab === k ? "on" : ""}">${ic(i)} ${l}</button>`).join("")}</div><div id="pane"></div>`);
   $app.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { document.activeElement?.blur?.(); A.tab = b.dataset.tab; renderAdmin(true); });
-  ({ checkin: adminCheckin, board: adminBoard, rubric: adminRubric, teams: adminTeams, judges: adminJudges, settings: adminSettings })[A.tab](document.getElementById("pane"));
+  ({ checkin: adminCheckin, board: adminBoard, teams: adminTeams, judges: adminJudges, settings: adminSettings })[A.tab](document.getElementById("pane"));
 }
 let pendingRender = false;
 document.addEventListener("focusout", () => setTimeout(() => { if (pendingRender && route() === "admin") { pendingRender = false; renderAdmin(); } }, 150));
@@ -867,7 +869,12 @@ function adminBoard(el) {
   const tied = new Set(avgs.filter((v,i) => avgs.indexOf(v) !== i));
   const need = teams.length * judges.length;
   let rank = 0;
-  el.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center">${divToggle()}<span class="live" style="margin-bottom:14px"><i></i> Live</span></div>
+  const head = `<div class="row" style="justify-content:space-between;align-items:center">${divToggle()}<span class="live" style="margin-bottom:14px"><i></i> Live</span></div>
+    <div class="seg subtabs" role="tablist">${[["rank","Ranking"],["scores","Judge scores"],["awards","Category awards"]].map(([k,l]) => `<button data-sub="${k}" class="${A.sub === k ? "on" : ""}">${l}</button>`).join("")}</div>`;
+  const bindSub = () => { bindDiv(el); el.querySelectorAll("[data-sub]").forEach(b => b.onclick = () => { A.sub = b.dataset.sub; renderAdmin(true); }); };
+  if (A.sub === "scores") { el.innerHTML = head + boardScores(teams, judges, sc, rows); bindSub(); bindReset(el); return; }
+  if (A.sub === "awards") { el.innerHTML = head + boardAwards(rows); bindSub(); return; }
+  el.innerHTML = head + `
     <div class="stats stagger">
       <div class="stat"><div class="k">${ic("users")} Teams</div><div class="v">${teams.length}</div></div>
       <div class="stat"><div class="k">${ic("judge")} Judges</div><div class="v">${judges.length}</div></div>
@@ -896,11 +903,11 @@ function adminBoard(el) {
         <div class="avg">${r.avg != null ? fmt(r.avg) : "–"}</div>
         ${judges.length ? `<div class="js">${judges.map(j => { const s = r.mine.find(x => x.judgeId === j.id); return s ? `<span class="jchip" title="${esc(j.name)}">${esc(shortName(j, judges))} <b>${fmt(s.total)}</b><button title="Reset this score" aria-label="Reset ${esc(j.name)}'s score" data-del="${esc(s.id)}">${ic("x")}</button></span>` : `<span class="jchip miss" title="${esc(j.name)}">${esc(shortName(j, judges))} –</span>`; }).join("")}</div>` : ""}
       </div>`; }).join("")}</div>`}
-    </div>
-    ${sc.length ? `<div class="card"><h2>${ic("list")} Criterion averages</h2><div class="scroll"><table><thead><tr><th>Team</th>${S.config.rubric.map(c => `<th class="num">${esc(c.name)}</th>`).join("")}</tr></thead><tbody>
-      ${rows.filter(r => r.mine.length).map(r => `<tr><td>${esc(r.t.name)}</td>${S.config.rubric.map(c => { const v = r.mine.map(s => s.scores?.[c.id]).filter(x => x != null); return `<td class="num">${v.length ? fmt(v.reduce((a,b)=>a+b,0)/v.length) : "–"}</td>`; }).join("")}</tr>`).join("")}
-      </tbody></table></div></div>` : ""}`;
-  bindDiv(el);
+    </div>`;
+  bindSub(); bindReset(el);
+}
+
+function bindReset(el) {
   el.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
     const s = S.scores.find(x => x.id === b.dataset.del), team = S.teams.find(t => t.id === s.teamId)?.name;
     if (!await modal({ title: "Reset this score?", body: `<p>${esc(s.judgeName)}'s score of ${fmt(s.total)} for ${esc(team)} will be deleted so they can score this team again.</p>`, ok: "Reset score", danger: true })) return;
@@ -909,42 +916,46 @@ function adminBoard(el) {
   });
 }
 
-let rubricDraft = null;
-function adminRubric(el) {
-  if (!rubricDraft) rubricDraft = S.config.rubric.map(c => ({ ...c }));
-  const has = S.scores.length > 0;
-  el.innerHTML = `<div class="card"><h2>${ic("list")} Rubric</h2>
-    <p class="muted">Judges score every criterion from 1.0 to 5.0 (one decimal, e.g. 3.7). All criteria count equally. Max total right now: <b>${fmt(rubricDraft.length * 5)}</b>.</p>
-    ${has ? `<div class="alert bad">${S.scores.length} scores are already in. Changing the rubric now makes old and new totals not comparable. Only change it if you'll reset those scores.</div>` : ""}
-    <div id="crits">${rubricDraft.map((c,i) => `<div class="critedit">
-      <input data-i="${i}" data-f="name" placeholder="Criterion (e.g. Innovation)" value="${esc(c.name)}" aria-label="Criterion name">
-      <input class="desc" data-i="${i}" data-f="desc" placeholder="What judges look for" value="${esc(c.desc || "")}" aria-label="Description">
-      <button class="danger icon" data-rm="${i}" aria-label="Remove">${ic("trash")}</button></div>`).join("") || `<p class="muted">No criteria yet.</p>`}</div>
-    <div class="row" style="margin-top:10px"><button id="add">${ic("plus")} Add criterion</button><span class="grow"></span>
-      <button id="revert">Discard changes</button><button class="primary" id="save">Publish rubric</button></div>
-    <div id="rmsg"></div></div>
-    <div class="card"><h2>${ic("upload")} Upload or paste a rubric</h2><p class="muted">One criterion per line: <code>Name | description</code>. The description is optional. A .txt or .csv file works too (commas also separate). This replaces the list above; then press Publish.</p>
-    <textarea id="paste" placeholder="Innovation | How original is the idea?&#10;Impact on the neighborhood | Does it solve a real local problem?&#10;Technical execution&#10;Presentation"></textarea>
-    <div class="row" style="margin-top:10px"><input type="file" id="file" accept=".txt,.csv,text/plain,text/csv" style="flex:1 1 220px"><button id="parse">Use this list</button></div></div>`;
-  const sync = () => el.querySelectorAll("[data-f]").forEach(inp => { rubricDraft[inp.dataset.i][inp.dataset.f] = inp.value; });
-  el.querySelector("#add").onclick = () => { sync(); rubricDraft.push({ id: "c" + Date.now().toString(36), name: "", desc: "" }); adminRubric(el); el.querySelector(`[data-i="${rubricDraft.length-1}"]`).focus(); };
-  el.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { sync(); rubricDraft.splice(Number(b.dataset.rm), 1); adminRubric(el); });
-  el.querySelector("#revert").onclick = () => { rubricDraft = null; adminRubric(el); };
-  el.querySelector("#file").onchange = async e => { const f = e.target.files[0]; if (f) el.querySelector("#paste").value = await f.text(); };
-  el.querySelector("#parse").onclick = () => {
-    const lines = el.querySelector("#paste").value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-    rubricDraft = lines.map((l, i) => { const p = l.split(l.includes("|") ? "|" : ",").map(x => x.trim()); return { id: "c" + Date.now().toString(36) + i, name: p[0], desc: p[1] || "" }; }).filter(c => c.name && !/^name$/i.test(c.name));
-    adminRubric(el);
-  };
-  el.querySelector("#save").onclick = async () => {
-    sync();
-    const clean = rubricDraft.filter(c => c.name.trim()).map(c => ({ id: c.id || ("c" + Math.random().toString(36).slice(2,8)), name: c.name.trim(), desc: (c.desc || "").trim() }));
-    if (!clean.length) { el.querySelector("#rmsg").innerHTML = `<div class="alert bad">${ic("alert")}<span>Add at least one criterion.</span></div>`; return; }
-    if (has && !await modal({ title: "Publish anyway?", body: "<p>Scores are already in. Judges will see the new rubric right away.</p>", ok: "Publish", danger: true })) return;
-    await setDoc(doc(db, "config", "main"), { rubric: clean }, { merge: true });
-    rubricDraft = null; toast("Rubric published. Judges see it now");
-  };
-  el.querySelectorAll("[data-f]").forEach(inp => inp.oninput = () => { sync(); });
+
+const critAvg = (mine, cid) => { const v = mine.map(s => s.scores?.[cid]).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+
+// every judge's score sheet for every team
+function boardScores(teams, judges, sc, rows) {
+  const rub = S.config.rubric;
+  if (!teams.length) return `<div class="card"><p class="muted">No teams yet. Add them in the Teams tab.</p></div>`;
+  if (!rub.length) return `<div class="card"><p class="muted">No rubric yet.</p></div>`;
+  const order = [...rows].sort((a, b) => a.t.name.localeCompare(b.t.name));
+  return `<p class="muted" style="margin:0 0 12px">Each judge's score for every criterion, team by team. <b>×</b> resets one judge's score so they can redo it.</p>
+  <div class="stagger">${order.map(r => `<div class="card"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px"><h2 style="margin:0">${avatar(r.t.name)} ${esc(r.t.name)}</h2>
+    <span class="pill ${r.mine.length === judges.length && judges.length ? "done" : ""}">${r.mine.length}/${judges.length} judges</span></div>
+    <div class="scroll"><table class="sheet"><thead><tr><th>Judge</th>${rub.map(c => `<th class="num">${esc(c.name)}</th>`).join("")}<th class="num">Total</th><th></th></tr></thead><tbody>
+    ${judges.map(j => { const s = r.mine.find(x => x.judgeId === j.id);
+      return s ? `<tr><td>${esc(j.name)}</td>${rub.map(c => `<td class="num">${s.scores?.[c.id] != null ? Number(s.scores[c.id]).toFixed(1) : "–"}</td>`).join("")}<td class="num"><b>${fmt(s.total)}</b></td><td class="num"><button class="small icon" title="Reset this score" aria-label="Reset ${esc(j.name)}'s score" data-del="${esc(s.id)}">${ic("x")}</button></td></tr>`
+        : `<tr class="miss"><td>${esc(j.name)}</td>${rub.map(() => `<td class="num muted">–</td>`).join("")}<td class="num muted">not yet</td><td></td></tr>`; }).join("") || `<tr><td colspan="${rub.length + 3}" class="muted">No judges on this panel.</td></tr>`}
+    ${r.mine.length ? `<tr class="avgrow"><td><b>Average</b></td>${rub.map(c => `<td class="num"><b>${fmt(critAvg(r.mine, c.id))}</b></td>`).join("")}<td class="num"><b>${fmt(r.avg)}</b></td><td></td></tr>` : ""}
+    </tbody></table></div></div>`).join("")}</div>`;
+}
+
+// best team in each rubric criterion (for category prizes like "Most creative")
+function boardAwards(rows) {
+  const rub = S.config.rubric, scored = rows.filter(r => r.mine.length);
+  if (!rub.length) return `<div class="card"><p class="muted">No rubric yet.</p></div>`;
+  if (!scored.length) return `<div class="card"><p class="muted">No scores yet. Category leaders show up here as judges submit.</p></div>`;
+  const cards = rub.map(c => {
+    const list = scored.map(r => ({ r, v: critAvg(r.mine, c.id) })).filter(x => x.v != null)
+      .sort((a, b) => b.v - a.v || (b.r.avg ?? 0) - (a.r.avg ?? 0));
+    const topTie = list.length > 1 && fmt(list[0].v) === fmt(list[1].v);
+    return `<div class="card"><h2>${ic("trophy")} Best in ${esc(c.name)}</h2>
+      ${list.slice(0, 3).map((x, i) => `<div class="lbrow ${"top" + (i + 1)}"><span class="medal">${i + 1}</span>
+        <div><div class="tn">${esc(x.r.t.name)} ${list.some((y, k) => k !== i && fmt(y.v) === fmt(x.v)) ? `<span class="pill bad">tie</span>` : ""}</div>
+        <div class="sub">${x.r.mine.length} ${x.r.mine.length === 1 ? "judge" : "judges"} · overall ${fmt(x.r.avg)}</div></div>
+        <div class="avg">${fmt(x.v)}<span class="muted" style="font-size:13px;font-weight:500"> /5</span></div></div>`).join("")}
+      ${topTie ? `<div class="alert bad" style="margin-top:10px">${ic("alert")}<span>Tied for first. Teams are ordered by overall average as a tiebreaker; decide before announcing.</span></div>` : ""}
+    </div>`;
+  }).join("");
+  const table = `<div class="card"><h2>${ic("list")} All criterion averages</h2><div class="scroll"><table><thead><tr><th>Team</th>${rub.map(c => `<th class="num">${esc(c.name)}</th>`).join("")}</tr></thead><tbody>
+    ${scored.map(r => `<tr><td>${esc(r.t.name)}</td>${rub.map(c => `<td class="num">${fmt(critAvg(r.mine, c.id))}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div>`;
+  return `<p class="muted" style="margin:0 0 12px">Top 3 teams in each rubric category, by the average of their judges' scores for that category. Use these for prizes like "Most creative".</p><div class="stagger">${cards}</div>${table}`;
 }
 
 function adminTeams(el) {
