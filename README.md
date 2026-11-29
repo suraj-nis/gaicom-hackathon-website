@@ -30,7 +30,7 @@ Open the link → **I'm an organizer**, then sign in with an approved Google acc
 |---|---|
 | **Check-in** | Front-desk check-in, team by team with each participant. Tap a name to check them in (tap again to undo), **All** checks in a whole team. Teams with nobody here turn red and are listed at the top once check-in starts. Search, filters (Nobody here / Partial / Full), **Edit roster** to add/rename/remove participants, and **Copy attendance** (CSV for Google Sheets, e.g. for awards). |
 | **Leaderboard** | Live ranking per division (average of judges' totals), each judge's score, criterion averages. **×** deletes a score so a judge can redo it. |
-| **Rubric** | Add or edit criteria (name, description, weight), or paste/upload a list (`Name \| description \| weight`, one per line). **Publish** pushes it to judges instantly. |
+| **Rubric** | Add or edit criteria (name + description; all count equally), or paste/upload a list (`Name \| description`, one per line). **Publish** pushes it to judges instantly. |
 | **Teams** | Add, rename, remove teams per division. **Load 2026 team names** adds this year's 13 teams. |
 | **Judges** | Add judges with **name + email** to the Middle School or High School panel. |
 | **Links & settings** | Copy the site link, **add/remove admins**, and **Close scoring** when judging ends (nobody can submit or edit after that). |

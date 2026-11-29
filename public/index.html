@@ -246,8 +246,8 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:now
 .addform input{flex:1 1 180px;background:#fff}
 .copy{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .copy code{background:#f0f2fa;padding:10px 12px;border-radius:10px;flex:1 1 240px;overflow-wrap:anywhere;font-size:14px}
-.critedit{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr) 90px 44px;gap:8px;margin-bottom:8px}
-@media(max-width:640px){.critedit{grid-template-columns:minmax(0,1fr) 80px 44px;padding-bottom:10px;border-bottom:1px solid var(--line)}.critedit .desc{grid-column:1/-1;order:3}}
+.critedit{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr) 44px;gap:8px;margin-bottom:8px}
+@media(max-width:640px){.critedit{grid-template-columns:minmax(0,1fr) 44px;padding-bottom:10px;border-bottom:1px solid var(--line)}.critedit .desc{grid-column:1/-1;order:3}}
 .switch{display:flex;align-items:center;gap:14px}
 .switch .tog{position:relative;width:56px;height:32px;border-radius:99px;background:var(--ok);border:0;padding:0;min-height:0;transition:background .2s}
 .switch .tog::after{content:"";position:absolute;top:4px;left:28px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 6px #0003;transition:left .2s var(--ease)}
@@ -435,7 +435,7 @@ function listenCommon(render) {
   sub(collection(db, "teams"), q => { S.teams = q.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (a.order ?? 0) - (b.order ?? 0) || a.name.localeCompare(b.name)); render(); });
   sub(collection(db, "judges"), q => { S.judges = q.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => a.name.localeCompare(b.name)); S.judgesLoaded = true; render(); });
 }
-const weightSum = () => S.config.rubric.reduce((a,c) => a + (Number(c.weight) || 1), 0);
+const weightSum = () => S.config.rubric.length; // every criterion counts equally
 
 // ---------- email sign-in link ----------
 if (isSignInWithEmailLink(auth, location.href)) {
@@ -633,7 +633,7 @@ function renderTeamList() {
 }
 
 function draftTotal() {
-  return S.config.rubric.reduce((a, c) => a + (J.draft[c.id] != null ? J.draft[c.id] * (Number(c.weight) || 1) : 0), 0);
+  return S.config.rubric.reduce((a, c) => a + (J.draft[c.id] != null ? J.draft[c.id] : 0), 0);
 }
 
 function renderScoreSheet() {
@@ -647,7 +647,7 @@ function renderScoreSheet() {
       <div class="progress"><span id="progbar" style="width:0"></span></div>
     ${existing ? `<div class="alert info" style="margin-bottom:0">${ic("edit")}<span>You submitted <b>${fmt(existing.total)}</b> for this team. Change any score and press Update.</span></div>` : ""}
     </div>
-    <div class="card"><div class="howto">${ic("info")}<span>Drag the slider, tap a whole number, or use − / + for tenths (e.g. 3.7).</span></div>${rub.map((c, i) => { const v = J.draft[c.id]; return `<div class="crit ${v != null ? "has" : ""}" data-crit="${esc(c.id)}"><div class="ch"><span class="num">${i + 1}</span><h3 class="grow" style="margin:0">${esc(c.name)}</h3>${(Number(c.weight)||1) !== 1 ? `<span class="pill">×${esc(c.weight)}</span>` : ""}</div>
+    <div class="card"><div class="howto">${ic("info")}<span>Drag the slider, tap a whole number, or use − / + for tenths (e.g. 3.7).</span></div>${rub.map((c, i) => { const v = J.draft[c.id]; return `<div class="crit ${v != null ? "has" : ""}" data-crit="${esc(c.id)}"><div class="ch"><span class="num">${i + 1}</span><h3 class="grow" style="margin:0">${esc(c.name)}</h3></div>
       ${c.desc ? `<div class="muted desc">${esc(c.desc)}</div>` : ""}
       <div class="dial"><div class="dialtop"><button class="nudge" data-n="-1" aria-label="Lower ${esc(c.name)} by 0.1">−</button><output aria-live="polite">${v != null ? v.toFixed(1) : "–"}</output><button class="nudge" data-n="1" aria-label="Raise ${esc(c.name)} by 0.1">+</button></div>
         <input class="slider" type="range" min="1" max="5" step="0.1" value="${v ?? 3}" aria-label="${esc(c.name)} score" style="--p:${v != null ? ((v - 1) / 4 * 100) : 0}%">
@@ -833,32 +833,31 @@ function adminRubric(el) {
   if (!rubricDraft) rubricDraft = S.config.rubric.map(c => ({ ...c }));
   const has = S.scores.length > 0;
   el.innerHTML = `<div class="card"><h2>${ic("list")} Rubric</h2>
-    <p class="muted">Judges score every criterion from 1.0 to 5.0 (one decimal, e.g. 3.7). A weight multiplies that criterion (leave 1 for equal weight). Max total right now: <b>${fmt(rubricDraft.reduce((a,c)=>a+(Number(c.weight)||1),0)*5)}</b>.</p>
+    <p class="muted">Judges score every criterion from 1.0 to 5.0 (one decimal, e.g. 3.7). All criteria count equally. Max total right now: <b>${fmt(rubricDraft.length * 5)}</b>.</p>
     ${has ? `<div class="alert bad">${S.scores.length} scores are already in. Changing the rubric now makes old and new totals not comparable. Only change it if you'll reset those scores.</div>` : ""}
     <div id="crits">${rubricDraft.map((c,i) => `<div class="critedit">
       <input data-i="${i}" data-f="name" placeholder="Criterion (e.g. Innovation)" value="${esc(c.name)}" aria-label="Criterion name">
       <input class="desc" data-i="${i}" data-f="desc" placeholder="What judges look for" value="${esc(c.desc || "")}" aria-label="Description">
-      <input data-i="${i}" data-f="weight" type="number" min="0.5" step="0.5" value="${esc(c.weight ?? 1)}" aria-label="Weight">
       <button class="danger icon" data-rm="${i}" aria-label="Remove">${ic("trash")}</button></div>`).join("") || `<p class="muted">No criteria yet.</p>`}</div>
     <div class="row" style="margin-top:10px"><button id="add">${ic("plus")} Add criterion</button><span class="grow"></span>
       <button id="revert">Discard changes</button><button class="primary" id="save">Publish rubric</button></div>
     <div id="rmsg"></div></div>
-    <div class="card"><h2>${ic("upload")} Upload or paste a rubric</h2><p class="muted">One criterion per line: <code>Name | description | weight</code>. Description and weight are optional. A .txt or .csv file works too (commas also separate). This replaces the list above; then press Publish.</p>
-    <textarea id="paste" placeholder="Innovation | How original is the idea? | 1&#10;Impact on the neighborhood | Does it solve a real local problem?&#10;Technical execution&#10;Presentation"></textarea>
+    <div class="card"><h2>${ic("upload")} Upload or paste a rubric</h2><p class="muted">One criterion per line: <code>Name | description</code>. The description is optional. A .txt or .csv file works too (commas also separate). This replaces the list above; then press Publish.</p>
+    <textarea id="paste" placeholder="Innovation | How original is the idea?&#10;Impact on the neighborhood | Does it solve a real local problem?&#10;Technical execution&#10;Presentation"></textarea>
     <div class="row" style="margin-top:10px"><input type="file" id="file" accept=".txt,.csv,text/plain,text/csv" style="flex:1 1 220px"><button id="parse">Use this list</button></div></div>`;
-  const sync = () => el.querySelectorAll("[data-f]").forEach(inp => { rubricDraft[inp.dataset.i][inp.dataset.f] = inp.dataset.f === "weight" ? Number(inp.value) || 1 : inp.value; });
-  el.querySelector("#add").onclick = () => { sync(); rubricDraft.push({ id: "c" + Date.now().toString(36), name: "", desc: "", weight: 1 }); adminRubric(el); el.querySelector(`[data-i="${rubricDraft.length-1}"]`).focus(); };
+  const sync = () => el.querySelectorAll("[data-f]").forEach(inp => { rubricDraft[inp.dataset.i][inp.dataset.f] = inp.value; });
+  el.querySelector("#add").onclick = () => { sync(); rubricDraft.push({ id: "c" + Date.now().toString(36), name: "", desc: "" }); adminRubric(el); el.querySelector(`[data-i="${rubricDraft.length-1}"]`).focus(); };
   el.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { sync(); rubricDraft.splice(Number(b.dataset.rm), 1); adminRubric(el); });
   el.querySelector("#revert").onclick = () => { rubricDraft = null; adminRubric(el); };
   el.querySelector("#file").onchange = async e => { const f = e.target.files[0]; if (f) el.querySelector("#paste").value = await f.text(); };
   el.querySelector("#parse").onclick = () => {
     const lines = el.querySelector("#paste").value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-    rubricDraft = lines.map((l, i) => { const p = l.split(l.includes("|") ? "|" : ",").map(x => x.trim()); return { id: "c" + Date.now().toString(36) + i, name: p[0], desc: p[1] || "", weight: Number(p[2]) || 1 }; }).filter(c => c.name && !/^name$/i.test(c.name));
+    rubricDraft = lines.map((l, i) => { const p = l.split(l.includes("|") ? "|" : ",").map(x => x.trim()); return { id: "c" + Date.now().toString(36) + i, name: p[0], desc: p[1] || "" }; }).filter(c => c.name && !/^name$/i.test(c.name));
     adminRubric(el);
   };
   el.querySelector("#save").onclick = async () => {
     sync();
-    const clean = rubricDraft.filter(c => c.name.trim()).map(c => ({ id: c.id || ("c" + Math.random().toString(36).slice(2,8)), name: c.name.trim(), desc: (c.desc || "").trim(), weight: Number(c.weight) || 1 }));
+    const clean = rubricDraft.filter(c => c.name.trim()).map(c => ({ id: c.id || ("c" + Math.random().toString(36).slice(2,8)), name: c.name.trim(), desc: (c.desc || "").trim() }));
     if (!clean.length) { el.querySelector("#rmsg").innerHTML = `<div class="alert bad">${ic("alert")}<span>Add at least one criterion.</span></div>`; return; }
     if (has && !await modal({ title: "Publish anyway?", body: "<p>Scores are already in. Judges will see the new rubric right away.</p>", ok: "Publish", danger: true })) return;
     await setDoc(doc(db, "config", "main"), { rubric: clean }, { merge: true });
