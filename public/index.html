@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GAICOM Hackathon Judging</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, official scorecard for a youth hackathon. IDEA: a judge's clipboard scorecard.
+   COLOUR: GAICOM black header, deep navy field, electric blue accent. TYPE: Poppins. LAYOUT: one column, big tap targets. */
+:root{--black:#0b0b0d;--navy:#060b3a;--navy2:#0d1660;--blue:#2f55ff;--blue2:#5b7bff;--ink:#0d1130;--muted:#5d6382;--line:#dfe3f2;--bg:#f3f5fc;--card:#fff;--ok:#18a058;--bad:#e0313b;--warn:#c77700}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Poppins,system-ui,-apple-system,Segoe UI,sans-serif;overflow-x:clip}
+header{background:var(--black);color:#fff;padding:14px max(4vw,16px);display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:22px;letter-spacing:.5px;color:#fff;text-decoration:none}
+.brand small{font-weight:400;font-size:14px;opacity:.7;letter-spacing:0}
+header .right{margin-left:auto;display:flex;gap:10px;align-items:center;font-size:14px;opacity:.9}
+.hero{background:radial-gradient(1200px 400px at 80% 120%,#1d3cff55,transparent 60%),linear-gradient(160deg,var(--navy),var(--navy2));color:#fff;padding:clamp(24px,4vw,48px) max(4vw,16px)}
+.hero h1{margin:0 0 6px;font-size:clamp(26px,4vw,40px);line-height:1.1;font-weight:600}
+.hero p{margin:0;opacity:.8;max-width:60ch}
+main{max-width:1000px;margin:0 auto;padding:20px max(4vw,16px) 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
+h2{font-size:20px;margin:0 0 10px;font-weight:600}
+h3{font-size:16px;margin:0 0 6px;font-weight:600}
+.muted{color:var(--muted);font-size:14px}
+button,.btn{font:inherit;font-size:15px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--blue2);outline-offset:2px}
+button.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:500}
+button.primary:disabled{background:#aab6ef;border-color:#aab6ef;cursor:not-allowed}
+button.danger{color:var(--bad);border-color:#f3c3c6}
+button.small{min-height:34px;padding:4px 10px;font-size:13px}
+input,textarea,select{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;color:var(--ink);width:100%}
+textarea{min-height:120px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grow{flex:1 1 200px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.tabs button{border-radius:999px}
+.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px}
+.pick button{justify-content:flex-start;text-align:left;padding:14px 16px;min-height:56px}
+.pick button[disabled]{opacity:.45;cursor:not-allowed}
+.team{display:flex;align-items:center;gap:12px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:#fff;width:100%;text-align:left;min-height:60px}
+.team+.team{margin-top:8px}
+.team .tname{font-weight:600;flex:1}
+.pill{font-size:13px;padding:3px 10px;border-radius:999px;background:#eef1ff;color:var(--blue);white-space:nowrap}
+.pill.done{background:#e6f6ed;color:var(--ok)}
+.pill.warn{background:#fff3df;color:var(--warn)}
+.pill.bad{background:#fde8e9;color:var(--bad)}
+.crit{padding:14px 0;border-top:1px solid var(--line)}
+.crit:first-of-type{border-top:0}
+.scale{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px;margin-top:10px}
+.scale button{padding:0;min-height:48px;font-weight:600;font-size:15px}
+.scale button.sel{background:var(--blue);border-color:var(--blue);color:#fff}
+@media(max-width:520px){.scale{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.totalbar{position:sticky;bottom:0;background:var(--navy);color:#fff;border-radius:14px;padding:14px 18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:14px;box-shadow:0 10px 30px #06103a40}
+.totalbar .big{font-size:30px;font-weight:700;line-height:1}
+.totalbar .msg{flex:1 1 200px;font-size:14px}
+.totalbar .msg.bad{color:#ffb4b8}
+.alert{border-radius:12px;padding:12px 14px;margin:10px 0;font-size:15px}
+.alert.bad{background:#fde8e9;color:#8d1a20;border:1px solid #f3c3c6}
+.alert.ok{background:#e6f6ed;color:#0e5e33;border:1px solid #bfe6cf}
+.alert.info{background:#eef1ff;color:#24308a;border:1px solid #d3dbff}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:13px;color:var(--muted);font-weight:500}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rank{font-weight:700;font-size:18px;width:44px}
+.scroll{overflow-x:auto}
+.list-item{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.list-item:last-child{border-bottom:0}
+.list-item .grow{font-weight:500}
+.modal-bg{position:fixed;inset:0;background:#05081fb0;display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.modal{background:#fff;border-radius:16px;padding:22px;max-width:440px;width:100%}
+.modal h3{font-size:19px;margin-bottom:8px}
+.modal .row{justify-content:flex-end;margin-top:18px}
+.copy{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.copy code{background:#f0f2fa;padding:8px 10px;border-radius:8px;flex:1 1 240px;overflow-wrap:anywhere;font-size:14px}
+.critedit{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr) 90px 44px;gap:8px;margin-bottom:8px}
+@media(max-width:640px){.critedit{grid-template-columns:minmax(0,1fr) 80px 44px}.critedit .desc{grid-column:1/-1;order:3}}
+.spin{display:inline-block;width:18px;height:18px;border:3px solid #cfd6ff;border-top-color:var(--blue);border-radius:50%;animation:s 1s linear infinite;vertical-align:middle}
+@keyframes s{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="#">GAICOM <small>Hackathon Judging</small></a>
+  <div class="right" id="who"></div>
+</header>
+<div class="hero"><h1 id="heroTitle">Hackathon judging</h1><p id="heroSub">Loading…</p></div>
+<main id="app"><p><span class="spin"></span> Loading…</p></main>
+<div id="modalRoot"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInAnonymously, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut, sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, collection, onSnapshot, setDoc, addDoc, updateDoc, deleteDoc, runTransaction, query, where, deleteField, serverTimestamp, writeBatch, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const FIREBASE_CONFIG = { apiKey: "AIzaSyABhL2_Nbpmh89EU1UAZ5e1qUBlqeg_jX0", authDomain: "gaicom-judging.firebaseapp.com", projectId: "gaicom-judging", storageBucket: "gaicom-judging.firebasestorage.app", messagingSenderId: "705285487864", appId: "1:705285487864:web:e8e06676ccf799aa244f0d" };
+
+const app = initializeApp(FIREBASE_CONFIG);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const DIV = { MS: "Middle School", HS: "High School" };
+const STEPS = [1,1.5,2,2.5,3,3.5,4,4.5,5];
+const ROSTER_2026 = {
+  MS: ["Code Crusaders","CodeStorm 7","Pixel Pioneers","Quantum Cubs","Data Dragons","Circuit Squad"],
+  HS: ["RedCloudz","RedStormz","LightningLogics","404 Not Founders","Lucas Club","Neural Knights","Byte Brigade"]
+};
+
+const $app = document.getElementById("app");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = n => { const r = Math.round(n*100)/100; return Number.isInteger(Math.round(r*100)/10) ? r.toFixed(1) : r.toFixed(2); };
+const emailKey = e => { e = String(e || "").trim().toLowerCase(); const [u, d] = e.split("@"); return (d === "gmail.com" || d === "googlemail.com") ? u.split("+")[0].replace(/\./g, "") + "@gmail.com" : e; };
+const totalKey = t => String(Math.round(t*100));
+const hero = (t, s) => { document.getElementById("heroTitle").textContent = t; document.getElementById("heroSub").textContent = s; };
+
+// ---------- modal ----------
+function modal({ title, body, ok = "OK", cancel = "Cancel", danger = false }) {
+  return new Promise(res => {
+    const root = document.getElementById("modalRoot");
+    root.innerHTML = `<div class="modal-bg"><div class="modal" role="dialog" aria-modal="true">
+      <h3>${esc(title)}</h3><div>${body}</div>
+      <div class="row">${cancel ? `<button data-a="0">${esc(cancel)}</button>` : ""}
+      <button class="${danger ? "danger" : "primary"}" data-a="1">${esc(ok)}</button></div></div></div>`;
+    root.querySelectorAll("[data-a]").forEach(b => b.onclick = () => { root.innerHTML = ""; res(b.dataset.a === "1"); });
+    root.querySelector(".primary,.danger").focus();
+  });
+}
+
+// ---------- shared live state ----------
+const S = { config: { rubric: [], locked: false }, teams: [], judges: [], scores: [], user: null };
+let unsubs = [];
+function stopAll() { unsubs.forEach(u => u()); unsubs = []; S.judgesLoaded = false; }
+function sub(ref, cb) { unsubs.push(onSnapshot(ref, cb, err => { console.error(err); showError(err); })); }
+function showError(err) {
+  if (err?.code === "permission-denied" && route() === "admin") { renderAdminDenied(); return; }
+  const n = document.createElement("div"); n.className = "alert bad"; n.textContent = "Connection problem: " + (err?.message || err);
+  $app.prepend(n);
+}
+function listenCommon(render) {
+  sub(doc(db, "config", "main"), d => { S.config = Object.assign({ rubric: [], locked: false }, d.data() || {}); render(); });
+  sub(collection(db, "teams"), q => { S.teams = q.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (a.order ?? 0) - (b.order ?? 0) || a.name.localeCompare(b.name)); render(); });
+  sub(collection(db, "judges"), q => { S.judges = q.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => a.name.localeCompare(b.name)); S.judgesLoaded = true; render(); });
+}
+const weightSum = () => S.config.rubric.reduce((a,c) => a + (Number(c.weight) || 1), 0);
+
+// ---------- email sign-in link ----------
+if (isSignInWithEmailLink(auth, location.href)) {
+  let em = null; try { em = localStorage.getItem("judgeEmail"); } catch {}
+  const finish = async email => {
+    try { await signInWithEmailLink(auth, email, location.href); try { localStorage.removeItem("judgeEmail"); } catch {} }
+    catch (e) { document.getElementById("app").insertAdjacentHTML("afterbegin", `<div class="alert bad">That sign-in link didn't work (${esc(e.message)}). Request a new one.</div>`); }
+    history.replaceState(null, "", location.pathname + location.hash);
+  };
+  if (em) finish(em);
+  else setTimeout(async () => {
+    const root = document.getElementById("modalRoot");
+    const p = modal({ title: "Confirm your email", body: `<p>You opened the sign-in link on a different device. Type the email it was sent to.</p><input id="lem" type="email" aria-label="Email">`, ok: "Sign in" });
+    const inp = root.querySelector("#lem"); let v = ""; inp.oninput = () => v = inp.value; inp.focus();
+    if (await p && v.trim()) finish(v.trim());
+  }, 0);
+}
+
+// ---------- routing ----------
+const route = () => location.hash.replace("#", "");
+window.addEventListener("hashchange", start);
+onAuthStateChanged(auth, u => { S.user = u; start(); });
+
+let started = "";
+function start() {
+  const r = route();
+  const key = r + "|" + (S.user?.uid || "none");
+  if (key === started) return;
+  started = key; stopAll();
+  const who = document.getElementById("who"); who.textContent = "";
+  if (r === "judge-ms" || r === "judge-hs") return startJudge(r === "judge-ms" ? "MS" : "HS");
+  if (r === "admin") return startAdmin();
+  hero("GAICOM Hackathon judging", "Judges: use the link you were sent for your panel.");
+  $app.innerHTML = `<div class="card"><h2>Pick your panel</h2><div class="pick">
+    <a class="btn" href="#judge-ms">Middle School judges</a><a class="btn" href="#judge-hs">High School judges</a></div></div>
+    <p class="muted">Organizers: <a href="#admin">admin sign-in</a></p>`;
+}
+
+// =====================================================================
+// JUDGE SIDE
+// =====================================================================
+let J = { div: "MS", view: "teams", teamId: null, draft: {}, msg: "", pick: null, err: "" };
+let stopScores = null;
+const myKey = () => (S.user && !S.user.isAnonymous && S.user.email) ? emailKey(S.user.email) : null;
+const myJudge = () => { const k = myKey(); return k ? S.judges.find(j => j.emailKey === k) : null; };
+
+async function startJudge(div) {
+  J = { div, view: "teams", teamId: null, draft: {}, msg: "", pick: null, err: "" };
+  hero(`${DIV[div]} judging`, "Tap your name, sign in with your email, then score each team.");
+  if (!S.user) { $app.innerHTML = `<p><span class="spin"></span> Connecting…</p>`; try { await signInAnonymously(auth); } catch (e) { $app.innerHTML = `<div class="alert bad">Couldn't connect: ${esc(e.message)}</div>`; } return; }
+  listenCommon(renderJudge);
+  const k = myKey();
+  if (k) {
+    stopScores = onSnapshot(query(collection(db, "scores"), where("emailKey", "==", k)),
+      q => { S.scores = q.docs.map(x => ({ id: x.id, ...x.data() })); renderJudge(); }, e => console.error(e));
+    unsubs.push(() => stopScores?.());
+  } else S.scores = [];
+}
+
+function signOutLink() {
+  return `<button class="small" id="notme">Not you? Sign out</button>`;
+}
+function bindSignOut() {
+  document.querySelectorAll("#notme").forEach(b => b.onclick = async () => { await signOut(auth); });
+}
+
+function renderJudge() {
+  if (!S.judgesLoaded) { $app.innerHTML = `<p><span class="spin"></span> Loading…</p>`; return; }
+  const who = document.getElementById("who");
+  const me = myJudge(), k = myKey();
+  who.innerHTML = "";
+  if (k) { who.innerHTML = `<span>${esc(me ? me.name : S.user.email)}</span> ${signOutLink()}`; bindSignOut(); }
+  if (k && !me) {
+    $app.innerHTML = `<div class="card"><h2>That email isn't on the judge list</h2>
+      <p>You're signed in as <b>${esc(S.user.email)}</b>, but no judge on the list uses that email.</p>
+      <p class="muted">Sign out and sign in with the email shown next to your name, or ask an organizer to check your email.</p>
+      <button class="primary" id="so3">Not you? Sign out</button></div>`;
+    document.getElementById("so3").onclick = () => signOut(auth);
+    return;
+  }
+  if (me && me.division !== J.div) {
+    $app.innerHTML = `<div class="alert bad">You're signed in as ${esc(me.name)}, who is on the ${esc(DIV[me.division])} panel.</div>
+      <div class="row"><a class="btn primary" href="#judge-${me.division.toLowerCase()}">Go to ${esc(DIV[me.division])} judging</a><button id="so4">Not you? Sign out</button></div>`;
+    document.getElementById("so4").onclick = () => signOut(auth);
+    return;
+  }
+  if (!me) return J.pick ? renderSignIn() : renderPickName();
+  if (J.view === "score") return renderScoreSheet();
+  renderTeamList();
+}
+
+function renderPickName() {
+  const list = S.judges.filter(j => j.division === J.div);
+  if (!list.length) { $app.innerHTML = `<div class="card"><h2>Waiting for the organizers</h2><p class="muted">No judges have been added to the ${esc(DIV[J.div])} panel yet. Keep this page open; it updates by itself.</p></div>`; return; }
+  $app.innerHTML = `<div class="card"><h2>Who are you?</h2><p class="muted">Tap your name. You'll then sign in with the email listed next to it.</p>
+    <div class="pick">${list.map(j => `<button data-j="${esc(j.id)}"><span><b>${esc(j.name)}</b><br><span class="muted">${esc(j.email)}</span></span></button>`).join("")}</div></div>`;
+  $app.querySelectorAll("[data-j]").forEach(b => b.onclick = () => { J.pick = b.dataset.j; J.err = ""; renderJudge(); });
+}
+
+function renderSignIn() {
+  const j = S.judges.find(x => x.id === J.pick);
+  if (!j) { J.pick = null; return renderPickName(); }
+  const google = /@(gmail|googlemail)\.com$/i.test(j.email);
+  $app.innerHTML = `<button id="back">← Not me</button>
+    <div class="card" style="margin-top:12px"><h2>Hi ${esc(j.name)}, sign in to start judging</h2>
+    <p>Sign in with this email:</p><p style="font-size:20px;font-weight:600;margin:4px 0 14px;overflow-wrap:anywhere">${esc(j.email)}</p>
+    ${J.err ? `<div class="alert bad">${esc(J.err)}</div>` : ""}
+    <div class="row"><button class="primary" id="gsi">Sign in with Google</button>
+    <button id="link">Email me a sign-in link instead</button></div>
+    <p class="muted" style="margin-top:12px">${google ? "Choose the Google account for this email." : "If this email isn't a Google account, use the sign-in link. It may take a minute to arrive; check spam."}</p>
+    <div id="sentmsg"></div></div>`;
+  document.getElementById("back").onclick = () => { J.pick = null; renderJudge(); };
+  document.getElementById("gsi").onclick = async () => {
+    const p = new GoogleAuthProvider(); p.setCustomParameters({ login_hint: j.email, prompt: "select_account" });
+    try {
+      const res = await signInWithPopup(auth, p);
+      if (emailKey(res.user.email) !== j.emailKey) {
+        const used = res.user.email; await signOut(auth);
+        J.err = `You signed in as ${used}, but ${j.name} needs ${j.email}. Try again with that account.`; J.pick = j.id; renderJudge();
+      }
+    } catch (e) { if (e.code !== "auth/popup-closed-by-user" && e.code !== "auth/cancelled-popup-request") { J.err = e.message; renderJudge(); } }
+  };
+  document.getElementById("link").onclick = async () => {
+    try {
+      await sendSignInLinkToEmail(auth, j.email, { url: location.origin + location.pathname + "#judge-" + J.div.toLowerCase(), handleCodeInApp: true });
+      try { localStorage.setItem("judgeEmail", j.email); } catch {}
+      document.getElementById("sentmsg").innerHTML = `<div class="alert ok">Sent! Open the email on this device and tap the link to sign in.</div>`;
+    } catch (e) { document.getElementById("sentmsg").innerHTML = `<div class="alert bad">Couldn't send the link: ${esc(e.message)}. Try Google sign-in or ask an organizer.</div>`; }
+  };
+}
+
+function renderTeamList() {
+  const teams = S.teams.filter(t => t.division === J.div);
+  const done = new Map(S.scores.map(s => [s.teamId, s]));
+  const rubricReady = S.config.rubric.length > 0;
+  const me = myJudge();
+  $app.innerHTML = `
+    <div class="row" style="margin-bottom:10px"><span class="grow">Judging as <b>${esc(me.name)}</b> <span class="muted">(${esc(S.user.email)})</span></span>${signOutLink()}</div>
+    ${S.config.locked ? `<div class="alert info">Scoring is closed. Thanks for judging!</div>` : ""}
+    ${!rubricReady ? `<div class="alert info">The rubric hasn't been published yet. This page will update by itself when it is.</div>` : ""}
+    ${J.msg ? `<div class="alert ok">${esc(J.msg)}</div>` : ""}
+    <div class="card"><h2>Teams <span class="muted">· ${done.size} of ${teams.length} scored</span></h2>
+    ${teams.length ? teams.map(t => { const s = done.get(t.id); return `<button class="team" data-t="${esc(t.id)}" ${!rubricReady || S.config.locked ? "disabled" : ""}>
+      <span class="tname">${esc(t.name)}</span>${s ? `<span class="pill done">Submitted · ${fmt(s.total)}</span><span class="pill">Edit</span>` : `<span class="pill">Score →</span>`}</button>`; }).join("")
+      : `<p class="muted">No teams added yet.</p>`}</div>
+    <p class="muted">Every team needs a different total from you so they can be ranked. You can edit a score after submitting, as long as it doesn't tie with another team.</p>`;
+  bindSignOut();
+  J.msg = "";
+  $app.querySelectorAll("[data-t]").forEach(b => b.onclick = () => {
+    J.view = "score"; J.teamId = b.dataset.t;
+    const s = S.scores.find(x => x.teamId === J.teamId);
+    J.draft = s ? { ...(s.scores || {}) } : {};
+    renderJudge(); window.scrollTo(0,0);
+  });
+}
+
+function draftTotal() {
+  return S.config.rubric.reduce((a, c) => a + (J.draft[c.id] != null ? J.draft[c.id] * (Number(c.weight) || 1) : 0), 0);
+}
+
+function renderScoreSheet() {
+  const team = S.teams.find(t => t.id === J.teamId);
+  if (!team) { J.view = "teams"; return renderTeamList(); }
+  const existing = S.scores.find(s => s.teamId === team.id);
+  const rub = S.config.rubric;
+  $app.innerHTML = `<button id="back">← All teams</button>
+    <div class="card" style="margin-top:12px"><h2>${esc(team.name)}</h2>
+    ${existing ? `<div class="alert info">You submitted ${fmt(existing.total)} for this team. Change any score and press Update.</div>` : ""}
+    ${rub.map(c => `<div class="crit"><div class="row"><h3 class="grow">${esc(c.name)}</h3>${(Number(c.weight)||1) !== 1 ? `<span class="pill">×${esc(c.weight)}</span>` : ""}</div>
+      ${c.desc ? `<div class="muted">${esc(c.desc)}</div>` : ""}
+      <div class="scale" role="group" aria-label="${esc(c.name)}">${STEPS.map(v => `<button data-c="${esc(c.id)}" data-v="${v}" class="${J.draft[c.id] === v ? "sel" : ""}">${v.toFixed(1)}</button>`).join("")}</div></div>`).join("")}
+    </div>
+    <div class="totalbar"><div><div class="muted" style="color:#c9d0ff">Total</div><div class="big" id="tot"></div></div>
+    <div class="msg" id="tmsg"></div><button class="primary" id="submit">${existing ? "Update score" : "Submit score"}</button></div>`;
+  document.getElementById("back").onclick = () => { J.view = "teams"; renderJudge(); };
+  $app.querySelectorAll("[data-c]").forEach(b => b.onclick = () => {
+    J.draft[b.dataset.c] = Number(b.dataset.v);
+    $app.querySelectorAll(`[data-c="${CSS.escape(b.dataset.c)}"]`).forEach(x => x.classList.toggle("sel", x === b));
+    updateTotalBar();
+  });
+  document.getElementById("submit").onclick = submitScore;
+  updateTotalBar();
+}
+
+function tieWith(total) {
+  const s = S.scores.find(x => x.totalKey === totalKey(total) && x.teamId !== J.teamId);
+  return s ? (S.teams.find(t => t.id === s.teamId)?.name || "another team") : null;
+}
+
+function updateTotalBar() {
+  const rub = S.config.rubric, t = draftTotal();
+  const missing = rub.filter(c => J.draft[c.id] == null).length;
+  const tie = missing ? null : tieWith(t);
+  const existing = S.scores.find(s => s.teamId === J.teamId);
+  const same = existing && !missing && existing.totalKey === totalKey(t) && rub.every(c => existing.scores?.[c.id] === J.draft[c.id]);
+  document.getElementById("tot").textContent = `${fmt(t)} / ${fmt(weightSum() * 5)}`;
+  const m = document.getElementById("tmsg");
+  m.className = "msg" + (tie ? " bad" : "");
+  m.textContent = missing ? `${missing} criteria left to score`
+    : tie ? `Tie: you already gave ${tie} a total of ${fmt(t)}. Change at least one score so every team gets a different total.`
+    : same ? "No changes yet." : existing ? "Ready to update." : "Ready to submit.";
+  document.getElementById("submit").disabled = !!missing || !!tie || !!same || S.config.locked;
+}
+
+async function submitScore() {
+  const team = S.teams.find(t => t.id === J.teamId), me = myJudge(), t = draftTotal(), key = totalKey(t);
+  const existing = S.scores.find(s => s.teamId === team.id);
+  const breakdown = S.config.rubric.map(c => `<tr><td>${esc(c.name)}</td><td class="num">${J.draft[c.id].toFixed(1)}</td></tr>`).join("");
+  if (!await modal({ title: `${existing ? "Update" : "Submit"} ${fmt(t)} for ${team.name}?`, body: `<table>${breakdown}</table>`, ok: existing ? "Update score" : "Submit score" })) return;
+  const btn = document.getElementById("submit"); if (btn) { btn.disabled = true; btn.innerHTML = `<span class="spin"></span>`; }
+  try {
+    await runTransaction(db, async tx => {
+      const scoreRef = doc(db, "scores", `${me.id}__${team.id}`), lockRef = doc(db, "locks", `${me.id}__${key}`);
+      const sc = await tx.get(scoreRef), lk = await tx.get(lockRef);
+      if (lk.exists() && lk.data().teamId !== team.id) {
+        const other = S.teams.find(x => x.id === lk.data().teamId)?.name || "another team";
+        throw Object.assign(new Error(`Tie: you already gave ${other} a total of ${fmt(t)}. Change at least one score so every team gets a different total.`), { kind: "tie" });
+      }
+      const oldKey = sc.exists() ? sc.data().totalKey : null;
+      tx.set(scoreRef, { judgeId: me.id, judgeName: me.name, emailKey: me.emailKey, teamId: team.id, division: J.div, scores: { ...J.draft }, total: t, totalKey: key, at: serverTimestamp() });
+      if (!lk.exists()) tx.set(lockRef, { judgeId: me.id, teamId: team.id, totalKey: key });
+      if (oldKey && oldKey !== key) tx.delete(doc(db, "locks", `${me.id}__${oldKey}`));
+    });
+    J.view = "teams"; J.msg = `${existing ? "Updated" : "Submitted"} ${fmt(t)} for ${team.name}.`; renderJudge(); window.scrollTo(0,0);
+  } catch (e) {
+    const msg = e.kind ? e.message : (e.code === "permission-denied" ? (S.config.locked ? "Scoring is closed." : "That score was rejected. If it matches one of your other totals, change it. Otherwise ask an organizer.") : e.message);
+    await modal({ title: e.kind === "tie" ? "Scores can't tie" : "Not saved", body: `<p>${esc(msg)}</p>`, ok: "Change scores", cancel: null });
+    if (document.getElementById("submit")) { document.getElementById("submit").textContent = existing ? "Update score" : "Submit score"; updateTotalBar(); }
+  }
+}
+
+// =====================================================================
+// ADMIN SIDE
+// =====================================================================
+let A = { tab: "board", div: "HS" };
+function startAdmin() {
+  hero("Organizer dashboard", "Live leaderboard, rubric, teams and judge panels.");
+  const who = document.getElementById("who");
+  if (!S.user || S.user.isAnonymous) {
+    $app.innerHTML = `<div class="card"><h2>Organizer sign-in</h2><p class="muted">Sign in with an approved GAICOM Google account.</p><button class="primary" id="g">Sign in with Google</button></div>`;
+    document.getElementById("g").onclick = async () => { try { if (S.user) await signOut(auth); await signInWithPopup(auth, new GoogleAuthProvider()); } catch (e) { $app.insertAdjacentHTML("beforeend", `<div class="alert bad">${esc(e.message)}</div>`); } };
+    return;
+  }
+  who.innerHTML = `${esc(S.user.email)} <button class="small" id="so">Sign out</button>`;
+  document.getElementById("so").onclick = () => signOut(auth);
+  listenCommon(renderAdmin);
+  sub(collection(db, "scores"), q => { S.scores = q.docs.map(d => ({ id: d.id, ...d.data() })); renderAdmin(); });
+}
+function renderAdminDenied() {
+  stopAll();
+  $app.innerHTML = `<div class="alert bad">${esc(S.user?.email || "This account")} isn't on the organizer list. Sign in with an approved account.</div><button id="so2">Sign out</button>`;
+  document.getElementById("so2").onclick = () => signOut(auth);
+}
+
+function renderAdmin() {
+  if (document.activeElement && $app.contains(document.activeElement) && ["INPUT","TEXTAREA"].includes(document.activeElement.tagName)) { pendingRender = true; return; }
+  const tabs = [["board","Leaderboard"],["rubric","Rubric"],["teams","Teams"],["judges","Judges"],["settings","Links & settings"]];
+  $app.innerHTML = `<div class="tabs">${tabs.map(([k,l]) => `<button data-tab="${k}" class="${A.tab === k ? "on" : ""}">${l}</button>`).join("")}</div><div id="pane"></div>`;
+  $app.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { A.tab = b.dataset.tab; renderAdmin(); });
+  ({ board: adminBoard, rubric: adminRubric, teams: adminTeams, judges: adminJudges, settings: adminSettings })[A.tab](document.getElementById("pane"));
+}
+let pendingRender = false;
+document.addEventListener("focusout", () => setTimeout(() => { if (pendingRender && route() === "admin") { pendingRender = false; renderAdmin(); } }, 150));
+
+const divToggle = () => `<div class="tabs">${["HS","MS"].map(d => `<button data-div="${d}" class="${A.div === d ? "on" : ""}">${DIV[d]}</button>`).join("")}</div>`;
+function bindDiv(el) { el.querySelectorAll("[data-div]").forEach(b => b.onclick = () => { A.div = b.dataset.div; renderAdmin(); }); }
+
+function adminBoard(el) {
+  const teams = S.teams.filter(t => t.division === A.div), judges = S.judges.filter(j => j.division === A.div);
+  const sc = S.scores.filter(s => s.division === A.div);
+  const rows = teams.map(t => {
+    const mine = sc.filter(s => s.teamId === t.id);
+    const avg = mine.length ? mine.reduce((a,s) => a + s.total, 0) / mine.length : null;
+    return { t, mine, avg };
+  }).sort((a,b) => (b.avg ?? -1) - (a.avg ?? -1));
+  const avgs = rows.filter(r => r.avg != null).map(r => fmt(r.avg));
+  const tied = new Set(avgs.filter((v,i) => avgs.indexOf(v) !== i));
+  let rank = 0;
+  el.innerHTML = divToggle() + `<div class="card">
+    <div class="row"><h2 class="grow">${DIV[A.div]} leaderboard</h2><span class="muted">${sc.length} of ${teams.length * judges.length} scores in · updates live</span></div>
+    ${tied.size ? `<div class="alert bad">Two or more teams have the same average. Each judge's own totals are unique, but averages across judges can still match. Break the tie by discussion, or reset one judge's score below so they can re-score.</div>` : ""}
+    ${!teams.length ? `<p class="muted">No teams yet. Add them in the Teams tab.</p>` : `<div class="scroll"><table>
+    <thead><tr><th>#</th><th>Team</th><th class="num">Average</th>${judges.map(j => `<th class="num">${esc(j.name)}</th>`).join("")}</tr></thead>
+    <tbody>${rows.map(r => `<tr><td class="rank">${r.avg != null ? ++rank : "–"}</td><td><b>${esc(r.t.name)}</b>${r.avg != null && tied.has(fmt(r.avg)) ? ` <span class="pill bad">tie</span>` : ""}
+      ${r.mine.length < judges.length ? `<div class="muted">${r.mine.length}/${judges.length} judges</div>` : ""}</td>
+      <td class="num"><b>${r.avg != null ? fmt(r.avg) : "–"}</b></td>
+      ${judges.map(j => { const s = r.mine.find(x => x.judgeId === j.id); return `<td class="num">${s ? `${fmt(s.total)} <button class="small danger" title="Reset this score" data-del="${esc(s.id)}">×</button>` : `<span class="muted">–</span>`}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>`}
+    </div>
+    ${sc.length ? `<div class="card"><h2>Criterion averages</h2><div class="scroll"><table><thead><tr><th>Team</th>${S.config.rubric.map(c => `<th class="num">${esc(c.name)}</th>`).join("")}</tr></thead><tbody>
+      ${rows.filter(r => r.mine.length).map(r => `<tr><td>${esc(r.t.name)}</td>${S.config.rubric.map(c => { const v = r.mine.map(s => s.scores?.[c.id]).filter(x => x != null); return `<td class="num">${v.length ? fmt(v.reduce((a,b)=>a+b,0)/v.length) : "–"}</td>`; }).join("")}</tr>`).join("")}
+      </tbody></table></div></div>` : ""}`;
+  bindDiv(el);
+  el.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
+    const s = S.scores.find(x => x.id === b.dataset.del), team = S.teams.find(t => t.id === s.teamId)?.name;
+    if (!await modal({ title: "Reset this score?", body: `<p>${esc(s.judgeName)}'s score of ${fmt(s.total)} for ${esc(team)} will be deleted so they can score this team again.</p>`, ok: "Reset score", danger: true })) return;
+    const b2 = writeBatch(db); b2.delete(doc(db, "scores", s.id)); b2.delete(doc(db, "locks", `${s.judgeId}__${s.totalKey}`)); await b2.commit();
+  });
+}
+
+let rubricDraft = null;
+function adminRubric(el) {
+  if (!rubricDraft) rubricDraft = S.config.rubric.map(c => ({ ...c }));
+  const has = S.scores.length > 0;
+  el.innerHTML = `<div class="card"><h2>Rubric</h2>
+    <p class="muted">Judges score every criterion from 1 to 5 in half points. A weight multiplies that criterion (leave 1 for equal weight). Max total right now: <b>${fmt(rubricDraft.reduce((a,c)=>a+(Number(c.weight)||1),0)*5)}</b>.</p>
+    ${has ? `<div class="alert bad">${S.scores.length} scores are already in. Changing the rubric now makes old and new totals not comparable. Only change it if you'll reset those scores.</div>` : ""}
+    <div id="crits">${rubricDraft.map((c,i) => `<div class="critedit">
+      <input data-i="${i}" data-f="name" placeholder="Criterion (e.g. Innovation)" value="${esc(c.name)}" aria-label="Criterion name">
+      <input class="desc" data-i="${i}" data-f="desc" placeholder="What judges look for" value="${esc(c.desc || "")}" aria-label="Description">
+      <input data-i="${i}" data-f="weight" type="number" min="0.5" step="0.5" value="${esc(c.weight ?? 1)}" aria-label="Weight">
+      <button class="danger" data-rm="${i}" aria-label="Remove">×</button></div>`).join("") || `<p class="muted">No criteria yet.</p>`}</div>
+    <div class="row" style="margin-top:10px"><button id="add">+ Add criterion</button><span class="grow"></span>
+      <button id="revert">Discard changes</button><button class="primary" id="save">Publish rubric</button></div>
+    <div id="rmsg"></div></div>
+    <div class="card"><h2>Upload or paste a rubric</h2><p class="muted">One criterion per line: <code>Name | description | weight</code>. Description and weight are optional. A .txt or .csv file works too (commas also separate). This replaces the list above; then press Publish.</p>
+    <textarea id="paste" placeholder="Innovation | How original is the idea? | 1&#10;Impact on the neighborhood | Does it solve a real local problem?&#10;Technical execution&#10;Presentation"></textarea>
+    <div class="row" style="margin-top:10px"><input type="file" id="file" accept=".txt,.csv,text/plain,text/csv" style="flex:1 1 220px"><button id="parse">Use this list</button></div></div>`;
+  const sync = () => el.querySelectorAll("[data-f]").forEach(inp => { rubricDraft[inp.dataset.i][inp.dataset.f] = inp.dataset.f === "weight" ? Number(inp.value) || 1 : inp.value; });
+  el.querySelector("#add").onclick = () => { sync(); rubricDraft.push({ id: "c" + Date.now().toString(36), name: "", desc: "", weight: 1 }); adminRubric(el); el.querySelector(`[data-i="${rubricDraft.length-1}"]`).focus(); };
+  el.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { sync(); rubricDraft.splice(Number(b.dataset.rm), 1); adminRubric(el); });
+  el.querySelector("#revert").onclick = () => { rubricDraft = null; adminRubric(el); };
+  el.querySelector("#file").onchange = async e => { const f = e.target.files[0]; if (f) el.querySelector("#paste").value = await f.text(); };
+  el.querySelector("#parse").onclick = () => {
+    const lines = el.querySelector("#paste").value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    rubricDraft = lines.map((l, i) => { const p = l.split(l.includes("|") ? "|" : ",").map(x => x.trim()); return { id: "c" + Date.now().toString(36) + i, name: p[0], desc: p[1] || "", weight: Number(p[2]) || 1 }; }).filter(c => c.name && !/^name$/i.test(c.name));
+    adminRubric(el);
+  };
+  el.querySelector("#save").onclick = async () => {
+    sync();
+    const clean = rubricDraft.filter(c => c.name.trim()).map(c => ({ id: c.id || ("c" + Math.random().toString(36).slice(2,8)), name: c.name.trim(), desc: (c.desc || "").trim(), weight: Number(c.weight) || 1 }));
+    if (!clean.length) { el.querySelector("#rmsg").innerHTML = `<div class="alert bad">Add at least one criterion.</div>`; return; }
+    if (has && !await modal({ title: "Publish anyway?", body: "<p>Scores are already in. Judges will see the new rubric right away.</p>", ok: "Publish", danger: true })) return;
+    await setDoc(doc(db, "config", "main"), { rubric: clean }, { merge: true });
+    rubricDraft = null; el.querySelector("#rmsg").innerHTML = `<div class="alert ok">Published. Judges see it now.</div>`;
+  };
+  el.querySelectorAll("[data-f]").forEach(inp => inp.oninput = () => { sync(); });
+}
+
+function adminTeams(el) {
+  const teams = S.teams.filter(t => t.division === A.div);
+  el.innerHTML = divToggle() + `<div class="card"><h2>${DIV[A.div]} teams (${teams.length})</h2>
+    ${teams.map(t => `<div class="list-item"><span class="grow">${esc(t.name)}</span><button class="small" data-ren="${esc(t.id)}">Rename</button><button class="small danger" data-rmt="${esc(t.id)}">Remove</button></div>`).join("") || `<p class="muted">No teams yet.</p>`}
+    <form class="row" id="addt" style="margin-top:12px"><input class="grow" id="tn" placeholder="Team name" aria-label="Team name"><button class="primary">Add team</button></form></div>
+    <div class="card"><h3>2026 rosters</h3><p class="muted">Add the team names from the Nov 27 roster emails (${ROSTER_2026.MS.length} middle school, ${ROSTER_2026.HS.length} high school). Teams already added are skipped.</p><button id="seed">Load 2026 team names</button></div>`;
+  bindDiv(el);
+  el.querySelector("#addt").onsubmit = async e => { e.preventDefault(); const n = el.querySelector("#tn").value.trim(); if (!n) return; el.querySelector("#tn").value = ""; el.querySelector("#tn").blur(); await addDoc(collection(db, "teams"), { name: n, division: A.div, order: teams.length }); };
+  el.querySelectorAll("[data-rmt]").forEach(b => b.onclick = async () => {
+    const t = S.teams.find(x => x.id === b.dataset.rmt), n = S.scores.filter(s => s.teamId === t.id).length;
+    if (await modal({ title: `Remove ${t.name}?`, body: n ? `<p>This team has ${n} scores. They'll stay in the database but the team disappears from the leaderboard.</p>` : "<p>The team will disappear for judges right away.</p>", ok: "Remove", danger: true })) await deleteDoc(doc(db, "teams", t.id));
+  });
+  el.querySelectorAll("[data-ren]").forEach(b => b.onclick = () => renameTeam(b.dataset.ren));
+  el.querySelector("#seed").onclick = async () => {
+    const batch = writeBatch(db); let n = 0;
+    for (const d of ["MS","HS"]) ROSTER_2026[d].forEach((name, i) => { if (!S.teams.some(t => t.division === d && t.name.toLowerCase() === name.toLowerCase())) { batch.set(doc(collection(db, "teams")), { name, division: d, order: i }); n++; } });
+    await batch.commit();
+    await modal({ title: n ? `Added ${n} teams` : "Nothing to add", body: n ? "<p>Check both divisions.</p>" : "<p>All 2026 teams are already here.</p>", cancel: null });
+  };
+}
+async function renameTeam(id) {
+  const t = S.teams.find(x => x.id === id);
+  const root = document.getElementById("modalRoot");
+  const p = modal({ title: "Rename team", body: `<input id="rn" aria-label="New team name">`, ok: "Save" });
+  const inp = root.querySelector("#rn"); inp.value = t.name; inp.focus();
+  let val = t.name; inp.oninput = () => val = inp.value;
+  if (await p && val.trim()) await updateDoc(doc(db, "teams", id), { name: val.trim() });
+}
+
+function adminJudges(el) {
+  const judges = S.judges.filter(j => j.division === A.div), teams = S.teams.filter(t => t.division === A.div);
+  el.innerHTML = divToggle() + `<div class="card"><h2>${DIV[A.div]} judging panel (${judges.length})</h2>
+    <p class="muted">Judges open the ${DIV[A.div]} link, tap their name and sign in with the email you enter here (Google account, or a sign-in link sent to that email).</p>
+    ${judges.map(j => { const n = S.scores.filter(s => s.judgeId === j.id).length; return `<div class="list-item"><span class="grow">${esc(j.name)}<br><span class="muted">${esc(j.email || "no email")}</span></span>
+      <span class="pill">${n}/${teams.length} scored</span>
+      ${n ? "" : `<button class="small" data-move="${esc(j.id)}">Move to ${A.div === "MS" ? "HS" : "MS"}</button>`}
+      <button class="small danger" data-rmj="${esc(j.id)}">Remove</button></div>`; }).join("") || `<p class="muted">No judges on this panel yet.</p>`}
+    <form class="row" id="addj" style="margin-top:12px"><input class="grow" id="jn" placeholder="Judge's name" aria-label="Judge name" autocomplete="off">
+      <input class="grow" id="je" type="email" placeholder="Judge's email" aria-label="Judge email" autocomplete="off"><button class="primary">Add judge</button></form>
+    <div id="jmsg"></div></div>`;
+  bindDiv(el);
+  el.querySelector("#addj").onsubmit = async e => {
+    e.preventDefault();
+    const n = el.querySelector("#jn").value.trim(), em = el.querySelector("#je").value.trim().toLowerCase();
+    const msg = t => el.querySelector("#jmsg").innerHTML = `<div class="alert bad">${esc(t)}</div>`;
+    if (!n) return msg("Enter the judge's name.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return msg("Enter a valid email. The judge must sign in with it.");
+    const k = emailKey(em), dup = S.judges.find(j => j.emailKey === k);
+    if (dup) return msg(`${dup.name} already uses that email.`);
+    el.querySelector("#jn").value = ""; el.querySelector("#je").value = ""; document.activeElement?.blur();
+    await addDoc(collection(db, "judges"), { name: n, email: em, emailKey: k, division: A.div });
+  };
+  el.querySelectorAll("[data-move]").forEach(b => b.onclick = async () => { const j = S.judges.find(x => x.id === b.dataset.move); await updateDoc(doc(db, "judges", j.id), { division: j.division === "MS" ? "HS" : "MS" }); });
+  el.querySelectorAll("[data-rmj]").forEach(b => b.onclick = async () => {
+    const j = S.judges.find(x => x.id === b.dataset.rmj), n = S.scores.filter(s => s.judgeId === j.id).length;
+    if (!await modal({ title: `Remove ${j.name}?`, body: n ? `<p>Their ${n} scores will also be deleted from the leaderboard.</p>` : "<p>They'll disappear from the name list.</p>", ok: "Remove", danger: true })) return;
+    const bt = writeBatch(db);
+    S.scores.filter(s => s.judgeId === j.id).forEach(s => { bt.delete(doc(db, "scores", s.id)); bt.delete(doc(db, "locks", `${s.judgeId}__${s.totalKey}`)); });
+    bt.delete(doc(db, "judges", j.id)); await bt.commit();
+  });
+}
+
+function adminSettings(el) {
+  const base = location.origin + location.pathname;
+  el.innerHTML = `<div class="card"><h2>Judge links</h2><p class="muted">Send each link in the matching panel's group chat.</p>
+    ${["MS","HS"].map(d => `<h3 style="margin-top:12px">${DIV[d]}</h3><div class="copy"><code>${esc(base)}#judge-${d.toLowerCase()}</code><button class="small" data-copy="${esc(base)}#judge-${d.toLowerCase()}">Copy</button></div>`).join("")}
+    </div>
+    <div class="card"><h2>Scoring</h2><p class="muted">Close scoring when judging ends. Judges then can't submit anything.</p>
+    <div class="row"><span class="pill ${S.config.locked ? "bad" : "done"}">${S.config.locked ? "Closed" : "Open"}</span><button id="lock">${S.config.locked ? "Reopen scoring" : "Close scoring"}</button></div></div>`;
+  el.querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "Copied"; } catch { b.textContent = "Select & copy"; } });
+  el.querySelector("#lock").onclick = () => setDoc(doc(db, "config", "main"), { locked: !S.config.locked }, { merge: true });
+}
+</script>
+</body>
+</html>

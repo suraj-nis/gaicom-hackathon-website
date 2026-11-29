@@ -1,0 +1,63 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    // must be signed in with a verified email (Google or email link)
+    function verified() {
+      return signedIn() && request.auth.token.get('email', null) != null
+        && request.auth.token.get('email_verified', false) == true;
+    }
+    // normalize: lowercase; for Gmail ignore dots and +tags
+    function emailKey() {
+      let e = request.auth.token.email.lower();
+      let parts = e.split('@');
+      return parts[1] in ['gmail.com', 'googlemail.com']
+        ? parts[0].split('[+]')[0].replace('[.]', '') + '@gmail.com'
+        : e;
+    }
+    function isAdmin() { return verified() && emailKey() in ['surajnistala2@gmail.com', 'gaicomnj@gmail.com']; }
+    function judge(jid) { return get(/databases/$(db)/documents/judges/$(jid)).data; }
+    function isJudge(jid) { return verified() && judge(jid).emailKey == emailKey(); }
+    function scoringOpen() { return get(/databases/$(db)/documents/config/main).data.get('locked', false) == false; }
+    function lockDoc(jid, key) { return /databases/$(db)/documents/locks/$(jid + '__' + key); }
+    function scoreDoc(jid, tid) { return /databases/$(db)/documents/scores/$(jid + '__' + tid); }
+
+    // a judge's score: their own, their panel, and the total's lock points at this team (no ties)
+    function validScore(sid) {
+      let d = request.resource.data;
+      return isJudge(d.judgeId) && d.emailKey == emailKey()
+        && sid == d.judgeId + '__' + d.teamId
+        && get(/databases/$(db)/documents/teams/$(d.teamId)).data.division == judge(d.judgeId).division
+        && getAfter(lockDoc(d.judgeId, d.totalKey)).data.teamId == d.teamId;
+    }
+
+    match /config/{d} { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /teams/{d}  { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /judges/{d} { allow read: if signedIn(); allow write: if isAdmin(); }
+
+    match /scores/{sid} {
+      allow read: if isAdmin() || (verified() && resource.data.emailKey == emailKey());
+      allow create: if scoringOpen() && validScore(sid);
+      // judges may edit their own score; if the total changes, the old lock must be released
+      allow update: if scoringOpen() && validScore(sid)
+        && request.resource.data.judgeId == resource.data.judgeId
+        && request.resource.data.teamId == resource.data.teamId
+        && (request.resource.data.totalKey == resource.data.totalKey
+            || !existsAfter(lockDoc(resource.data.judgeId, resource.data.totalKey)));
+      allow delete: if isAdmin();
+    }
+
+    // locks/{judgeId__total}: one per judge per total, so a judge can never give two teams the same total
+    match /locks/{lid} {
+      allow get: if signedIn();
+      allow list: if isAdmin();
+      allow create: if scoringOpen() && isJudge(request.resource.data.judgeId)
+        && lid == request.resource.data.judgeId + '__' + request.resource.data.totalKey
+        && getAfter(scoreDoc(request.resource.data.judgeId, request.resource.data.teamId)).data.totalKey
+           == request.resource.data.totalKey;
+      allow update: if false;
+      allow delete: if isAdmin() || (scoringOpen() && isJudge(resource.data.judgeId)
+        && getAfter(scoreDoc(resource.data.judgeId, resource.data.teamId)).data.totalKey != resource.data.totalKey);
+    }
+  }
+}
