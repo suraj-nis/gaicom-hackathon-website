@@ -411,7 +411,7 @@ const levelsFor = v => { if (v == null) return []; const k = Math.round(v * 10);
 const lvlTag = n => `<span class="lvtag l${n}">${n} · ${LEVELS[n - 1]}</span>`;
 
 function rubricBody() {
-  return `<p class="muted" style="margin:0 0 10px">Score each part from <b>1.0 to 5.0</b> (decimals like 3.7 are fine). All ${RUBRIC.length} parts count equally, for a total out of <b>${RUBRIC.length * 5}</b>. Judge against the team's age group: a 3 is solid work for a middle or high schooler in one day.</p>
+  return `<p class="muted" style="margin:0 0 10px">Score each part from <b>1.0 to 5.0</b> (decimals like 3.7 are fine). All ${RUBRIC.length} parts count equally, for a total out of <b>${RUBRIC.length * 5}</b>. Judge against the team's age group: a 3 is solid work for a middle or high schooler after one week of building.</p>
     <div class="scale">${LEVELS.map((l, i) => lvlTag(i + 1)).join("")}</div>
     ${RUBRIC.map((c, i) => `<details class="rcard"${i === 0 ? " open" : ""}><summary><span class="num">${i + 1}</span><span class="grow"><b>${esc(c.name)}</b><span class="muted rq">${esc(c.q)}</span></span><span class="chev">${ic("chev")}</span></summary>
       <div class="rlevels">${c.levels.map((d, k) => `<div class="rlv l${k + 1}"><span class="n">${k + 1}</span><div><b>${LEVELS[k]}</b><div>${esc(d)}</div></div></div>`).join("")}</div></details>`).join("")}
