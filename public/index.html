@@ -172,7 +172,7 @@ function googleSignIn(hintEmail, judgeId) {
   $app.innerHTML = `<p><span class="spin"></span> Taking you to Google…</p>`;
   signInWithRedirect(auth, p);
 }
-getRedirectResult(auth).then(async res => {
+const redirectDone = getRedirectResult(auth).then(async res => {
   let jid = ""; try { jid = sessionStorage.getItem("pendingJudge") || ""; } catch {}
   if (!res || !jid) return;
   const js = await getDoc(doc(db, "judges", jid)).catch(() => null);
@@ -191,7 +191,8 @@ window.addEventListener("hashchange", start);
 onAuthStateChanged(auth, u => { S.user = u; start(); });
 
 let started = "";
-function start() {
+async function start() {
+  await redirectDone; // finish any Google sign-in round trip before showing a page
   const r = route();
   const key = r + "|" + (S.user?.uid || "none");
   if (key === started) return;
@@ -215,9 +216,9 @@ const myJudge = () => { const k = myKey(); return k ? S.judges.find(j => j.email
 
 async function startJudge(div) {
   J = { div, view: "teams", teamId: null, draft: {}, msg: "", pick: null, err: "" };
-  try { const e = sessionStorage.getItem("signinErr"); if (e) { J.err = e; J.pick = sessionStorage.getItem("pendingJudge") || null; sessionStorage.removeItem("signinErr"); } } catch {}
   hero(`${DIV[div]} judging`, "Tap your name, sign in with your email, then score each team.");
   if (!S.user) { $app.innerHTML = `<p><span class="spin"></span> Connecting…</p>`; try { await signInAnonymously(auth); } catch (e) { $app.innerHTML = `<div class="alert bad">Couldn't connect: ${esc(e.message)}</div>`; } return; }
+  try { const e = sessionStorage.getItem("signinErr"); if (e) { J.err = e; J.pick = sessionStorage.getItem("pendingJudge") || null; sessionStorage.removeItem("signinErr"); } } catch {}
   listenCommon(renderJudge);
   const k = myKey();
   if (k) {
