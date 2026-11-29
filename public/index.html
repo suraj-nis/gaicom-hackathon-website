@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GAICOM Hackathon Judging</title>
+<title>GAICOM Hackathon 2026</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -259,7 +259,7 @@ details summary{cursor:pointer}
 .modal{background:#fff;border-radius:22px;padding:22px;max-width:440px;width:100%;animation:popin .25s var(--ease);box-shadow:0 30px 80px #05081f66}
 .modal h3{font-size:19px;margin-bottom:8px}
 .modal .row{justify-content:flex-end;margin-top:18px}
-@media(max-width:600px){.modal-bg{align-items:flex-end;padding:0}.modal{max-width:none;border-radius:24px 24px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom));animation:sheet .3s var(--ease)}.modal::before{content:"";display:block;width:40px;height:5px;border-radius:9px;background:#d7dbea;margin:-6px auto 14px}.modal .row button{flex:1}}
+@media(max-width:600px){.modal-bg{align-items:flex-end;padding:0}.modal{max-width:none;border-radius:24px 24px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom));animation:sheet .3s var(--ease)}.modal::before{content:"";display:block;width:44px;height:5px;border-radius:9px;background:#cfd4e6;margin:-6px auto 14px}.modal{touch-action:none;max-height:88vh;overflow:auto;cursor:grab}.modal .row button{flex:1}}
 /* toast */
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,140%);background:#0d1130;color:#fff;padding:12px 18px;border-radius:14px;display:flex;align-items:center;gap:10px;font-size:15px;z-index:60;box-shadow:0 14px 40px #05081f55;transition:transform .35s var(--ease),opacity .25s,visibility .35s;max-width:calc(100% - 32px);opacity:0;visibility:hidden}
 #toast.show{transform:translate(-50%,0);opacity:1;visibility:visible}
@@ -301,12 +301,12 @@ header button.small{white-space:nowrap}
 </head>
 <body>
 <header>
-  <a class="brand" href="#"><span class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.3 7.2L22 12l-7.7 2.8L12 22l-2.3-7.2L2 12l7.7-2.8Z"/></svg></span>GAICOM <small>Judging</small></a>
+  <a class="brand" href="#"><span class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.3 7.2L22 12l-7.7 2.8L12 22l-2.3-7.2L2 12l7.7-2.8Z"/></svg></span>GAICOM <small>Hackathon 2026</small></a>
   <div class="right" id="who"></div>
 </header>
 <div class="hero"><canvas id="wave" aria-hidden="true"></canvas><div class="inner"><h1 id="heroTitle">Hackathon judging</h1><p id="heroSub">Loading…</p></div></div>
 <main id="app"><div class="loading"><span class="spin"></span> Loading…</div></main>
-<footer>GAICOM Hackathon · <a href="https://gaicom.org">gaicom.org</a></footer>
+<footer>GAICOM Hackathon 2026 · <a href="https://gaicom.org">gaicom.org</a></footer>
 <div id="modalRoot"></div>
 <div id="toast" role="status" aria-live="polite"><span class="ck"><svg class="i" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span><span id="toastMsg"></span></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6f8bff"/><stop offset="1" stop-color="#b59bff"/></linearGradient></defs></svg>
@@ -411,11 +411,42 @@ function toast(msg) {
 function modal({ title, body, ok = "OK", cancel = "Cancel", danger = false }) {
   return new Promise(res => {
     const root = document.getElementById("modalRoot");
-    root.innerHTML = `<div class="modal-bg"><div class="modal" role="dialog" aria-modal="true">
+    root.innerHTML = `<div class="modal-bg"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}">
       <h3 style="display:flex;align-items:center;gap:8px">${danger ? ic("alert") : ""}${esc(title)}</h3><div>${body}</div>
       <div class="row">${cancel ? `<button data-a="0">${esc(cancel)}</button>` : ""}
       <button class="${danger ? "danger" : "primary"}" data-a="1">${esc(ok)}</button></div></div></div>`;
-    root.querySelectorAll("[data-a]").forEach(b => b.onclick = () => { root.innerHTML = ""; res(b.dataset.a === "1"); });
+    const bg = root.querySelector(".modal-bg"), m = root.querySelector(".modal");
+    let done = false;
+    const finish = (v, animate) => {
+      if (done) return; done = true; document.removeEventListener("keydown", onKey);
+      if (!animate) { root.innerHTML = ""; res(v); return; }
+      m.style.transition = "transform .22s ease, opacity .22s"; bg.style.transition = "opacity .22s";
+      m.style.transform = innerWidth <= 600 ? "translateY(110%)" : "scale(.95)"; m.style.opacity = innerWidth <= 600 ? "1" : "0"; bg.style.opacity = "0";
+      setTimeout(() => { root.innerHTML = ""; res(v); }, 220);
+    };
+    const onKey = e => { if (e.key === "Escape") finish(false, true); };
+    document.addEventListener("keydown", onKey);
+    root.querySelectorAll("[data-a]").forEach(b => b.onclick = () => finish(b.dataset.a === "1", false));
+    // tap outside to dismiss
+    bg.addEventListener("click", e => { if (e.target === bg) finish(false, true); });
+    // phones: drag the sheet down to dismiss
+    let sy = null, dy = 0, t0 = 0;
+    m.addEventListener("pointerdown", e => {
+      if (innerWidth > 600 || e.target.closest("button,input,textarea,select,a")) return;
+      sy = e.clientY; dy = 0; t0 = performance.now(); m.style.transition = "none"; m.setPointerCapture?.(e.pointerId);
+    });
+    m.addEventListener("pointermove", e => {
+      if (sy == null) return;
+      dy = Math.max(0, e.clientY - sy); m.style.transform = `translateY(${dy}px)`;
+      bg.style.opacity = String(Math.max(0.35, 1 - dy / 500));
+    });
+    const end = () => {
+      if (sy == null) return; sy = null;
+      const fast = dy / Math.max(1, performance.now() - t0) > 0.6;
+      if (dy > 110 || (fast && dy > 40)) finish(false, true);
+      else { m.style.transition = "transform .25s var(--ease)"; m.style.transform = ""; bg.style.opacity = ""; }
+    };
+    m.addEventListener("pointerup", end); m.addEventListener("pointercancel", end);
     root.querySelector(".primary,.danger").focus();
   });
 }

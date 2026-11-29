@@ -1,4 +1,4 @@
-# GAICOM Hackathon Judging
+# GAICOM Hackathon 2026 · Judging
 
 Live scoring for the GAICOM hackathon. Judges score teams on their phones, organizers watch a live leaderboard, and the rules guarantee every judge ranks every team differently, so there's always a clear 1st, 2nd, 3rd.
 
