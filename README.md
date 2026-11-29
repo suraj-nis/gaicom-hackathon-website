@@ -16,7 +16,8 @@ Direct links if you want to skip the first screens: [organizers](https://gaicom-
 1. Open the link → **I'm a judge** → **Middle School** or **High School**.
 2. Tap their name. Their email is shown next to it. (Name missing? The page links to the other panel.)
 3. Sign in with that email: **Sign in with Google**, or **Email me a sign-in link** for non-Google emails.
-4. Score each criterion from **1.0 to 5.0 with one decimal** (slider, whole-number buttons, or − / + for tenths) and submit.
+4. Score each criterion from **1.0 to 5.0 with one decimal** (slider, whole-number buttons, or − / + for tenths). Under each slider, the rubric description for that score updates live; **See all 5 levels** lists every level, and tapping one sets that score. Then submit.
+   - **Judging rubric** (team list) / **Full rubric** (score sheet) opens the whole rubric on any screen. Organizers have a **Rubric** button on the Leaderboard.
 5. They can **edit** a score later, as long as scoring is still open.
 
 **No ties:** a judge can't give two teams the same total. If they try, the site blocks it and says which team already has that total. This is enforced by the database rules, not just the page, so it can't be bypassed.
@@ -41,7 +42,7 @@ Open the link → **I'm an organizer**, then sign in with an approved Google acc
 ## Event-day checklist
 
 - [ ] Rosters correct (Check-in → Edit roster)
-- [ ] Rubric is final (it's set in the code; ask whoever maintains the site to update it)
+- [ ] Rubric is final (it lives in the code: `RUBRIC` near the top of `public/index.html`)
 - [ ] All judges added with the right email and panel (Judges tab)
 - [ ] The link posted in the judges' group chat
 - [ ] Ask judges to sign in **before** presentations start
@@ -71,7 +72,7 @@ firebase.json       Firebase Hosting + Firestore config
 
 | Collection | Contents |
 |---|---|
-| `config/main` | `rubric[]`, `locked` (scoring closed) |
+| `config/main` | `locked` (scoring closed). The rubric itself is in the code (`RUBRIC` in `public/index.html`), not the database. |
 | `teams/{id}` | `name`, `division` (`MS`/`HS`) |
 | `judges/{id}` | `name`, `email`, `emailKey`, `division` |
 | `scores/{judgeId__teamId}` | per-criterion scores, `total`, `totalKey` |

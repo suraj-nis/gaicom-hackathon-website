@@ -267,6 +267,36 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:now
 .switch .tog.off::after{left:4px}
 details summary{cursor:pointer}
 /* modal / sheet */
+
+/* rubric: level colors, judge guide, rubric sheet */
+.l1{--lc:#e5484d;--lb:#fde8e9}.l2{--lc:#e08a00;--lb:#fff3df}.l3{--lc:#5d6382;--lb:#f1f3fa}.l4{--lc:#2f55ff;--lb:#e6edff}.l5{--lc:#12a150;--lb:#e3f6ec}
+.lvtag{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:12.5px;font-weight:600;color:var(--lc);background:var(--lb);white-space:nowrap}
+.scale{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.guide{margin-top:12px;border-radius:14px;background:#f8f9fd;border:1px solid var(--line);padding:10px 12px;font-size:14px;line-height:1.45}
+.guide.flash{animation:gflash .35s var(--ease)}
+@keyframes gflash{from{opacity:.35;transform:translateY(3px)}to{opacity:1;transform:none}}
+.gempty{color:var(--muted)}
+.gtitle{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;font-size:13px;color:var(--muted)}
+.gdesc{border-left:3px solid var(--lc);padding:2px 0 2px 10px;color:var(--ink)}
+.gdesc+.gdesc{margin-top:8px}
+.lvall{margin-top:8px;min-height:36px;padding:6px 10px;font-size:13.5px;color:var(--blue);border:0;background:transparent}
+.lvlist{display:flex;flex-direction:column;gap:6px;margin-top:2px}
+.rlv{display:flex;gap:10px;align-items:flex-start;text-align:left;justify-content:flex-start;width:100%;padding:10px 12px;border-radius:12px;border:1px solid transparent;background:var(--lb);font-size:13.5px;line-height:1.4;min-height:0}
+.rlv .n{flex:none;width:24px;height:24px;border-radius:8px;display:grid;place-items:center;background:#fff;color:var(--lc);font-weight:700;font-size:13px}
+.rlv b{color:var(--lc)}.rlv .d{display:block;color:var(--ink);font-weight:400}
+button.rlv.on{border-color:var(--lc);box-shadow:0 0 0 2px var(--lb),0 4px 12px #0d11301a}
+.rubbtn{width:100%;justify-content:flex-start;text-align:left;padding:10px 14px;border-radius:14px;background:#f6f8ff;border-color:#dfe5ff}
+.rubbtn > svg.i:first-child{color:var(--blue)}
+.modal.tall{max-width:640px;display:flex;flex-direction:column;max-height:86vh;overflow:hidden}
+.modal.tall .mbody{overflow:auto;touch-action:pan-y;margin:0 -6px;padding:0 6px;overscroll-behavior:contain}
+.rcard{border:1px solid var(--line);border-radius:14px;margin-top:8px;overflow:hidden}
+.rcard summary{list-style:none;display:flex;gap:10px;align-items:flex-start;padding:12px}
+.rcard summary::-webkit-details-marker{display:none}
+.rcard summary .num{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--blue);color:#fff;font-size:13px;font-weight:600}
+.rcard .rq{display:block;font-size:13px;font-weight:400}
+.rcard .chev{color:var(--muted);transition:transform .2s}.rcard[open] .chev{transform:rotate(90deg)}
+.rlevels{display:flex;flex-direction:column;gap:6px;padding:0 12px 12px}
+@media(max-width:600px){.modal.tall{max-height:92vh}.modal.tall .row{flex:none}}
 .modal-bg{position:fixed;inset:0;background:#05081fa6;display:flex;align-items:center;justify-content:center;padding:16px;z-index:50;animation:fade .2s}
 .modal{background:#fff;border-radius:22px;padding:22px;max-width:440px;width:100%;animation:popin .25s var(--ease);box-shadow:0 30px 80px #05081f66}
 .modal h3{font-size:19px;margin-bottom:8px}
@@ -340,6 +370,54 @@ const ROSTER_2026 = {
   MS: ["Code Crusaders","CodeStorm 7","Pixel Pioneers","Quantum Cubs","Data Dragons","Circuit Squad"],
   HS: ["RedCloudz","RedStormz","LightningLogics","404 Not Founders","Lucas Club","Neural Knights","Byte Brigade"]
 };
+
+
+// ---------- the rubric (fixed in code; edit here to change it) ----------
+const LEVELS = ["Getting started", "Getting there", "Solid", "Strong", "Exceptional"];
+const RUBRIC = [
+  { id: "impact", name: "Problem & Impact", q: "Is there a real problem, and does solving it make a meaningful difference?", levels: [
+    "No clear problem, or the problem exists but solving it creates no meaningful impact.",
+    "A problem is present but it's vague or not significant, or the solution doesn't fully solve it.",
+    "A real local problem with a clear user or persona. The solution helps in a meaningful way.",
+    "Clear local problem and a named, highly relevant, high-impact persona. The team clearly understands that persona and solves the problem.",
+    "Everything in a 4, plus: an important problem, a solution that could scale and create real impact in society, and clear commercial value."] },
+  { id: "creativity", name: "Creativity & Originality", q: "Is the idea or approach fresh?", levels: [
+    "A copy of an existing app or tutorial with no real changes.",
+    "A common idea with only a small twist; most of it has been done before.",
+    "A familiar idea, but the team approaches it in its own way.",
+    "An original idea, or a surprising new take on an old problem, that clearly sets it apart from what exists.",
+    "Everything in a 4, plus: genuinely new and memorable (\"why didn't anyone think of this?\"), with a unique angle that would be hard to copy."] },
+  { id: "ux", name: "User Experience", q: "Is it easy, clear and pleasant for the intended user to use?", levels: [
+    "No usable product to try, or the user can't figure out how to use it.",
+    "Usable but confusing or clunky; the user needs a lot of explaining, or key steps are broken.",
+    "The main flow works and a new user can get through it with little help.",
+    "Designed around the persona: intuitive, clean and easy to use, with few rough edges.",
+    "Everything in a 4, plus: polished and delightful, accessible to different kinds of users, handles mistakes gracefully, and feels ready for real people."] },
+  { id: "teamwork", name: "Teamwork & Learning", q: "Did the whole team contribute and stretch themselves?", levels: [
+    "One person did everything, or the team can't say what they learned.",
+    "Uneven work; the team learned little that was new to them.",
+    "Everyone had a role, and the team learned at least one new tool or skill.",
+    "Strong collaboration with clear roles; the team clearly pushed past what they knew before.",
+    "Everything in a 4, plus: every member can explain their part and what they learned, and the team took on something truly new and ambitious for them."] },
+  { id: "presentation", name: "Presentation & Demo", q: "Can the team clearly explain what it does, why it matters, and show it working?", levels: [
+    "The presentation is unclear or low quality, or the demo doesn't work at all.",
+    "Hard to follow; the demo only partly works, is confusing, or doesn't connect to the problem.",
+    "Clear problem and solution; the demo works, even with a few glitches; answers basic questions.",
+    "Engaging and well organized; a working demo tied to the persona; strong answers to judges' questions.",
+    "Everything in a 4, plus: a compelling story from problem to impact, everyone takes part, and the team handles tough questions with ease."] },
+];
+// which level(s) a score points at: 3.0–3.4 → Solid, 3.6–4.4 → Strong, exactly x.5 → both neighbors
+const levelsFor = v => { if (v == null) return []; const k = Math.round(v * 10); return k % 10 === 5 ? [Math.floor(v), Math.floor(v) + 1] : [Math.round(v)]; };
+const lvlTag = n => `<span class="lvtag l${n}">${n} · ${LEVELS[n - 1]}</span>`;
+
+function rubricBody() {
+  return `<p class="muted" style="margin:0 0 10px">Score each part from <b>1.0 to 5.0</b> (decimals like 3.7 are fine). All ${RUBRIC.length} parts count equally, for a total out of <b>${RUBRIC.length * 5}</b>. Judge against the team's age group: a 3 is solid work for a middle or high schooler in one day.</p>
+    <div class="scale">${LEVELS.map((l, i) => lvlTag(i + 1)).join("")}</div>
+    ${RUBRIC.map((c, i) => `<details class="rcard"${i === 0 ? " open" : ""}><summary><span class="num">${i + 1}</span><span class="grow"><b>${esc(c.name)}</b><span class="muted rq">${esc(c.q)}</span></span><span class="chev">${ic("chev")}</span></summary>
+      <div class="rlevels">${c.levels.map((d, k) => `<div class="rlv l${k + 1}"><span class="n">${k + 1}</span><div><b>${LEVELS[k]}</b><div>${esc(d)}</div></div></div>`).join("")}</div></details>`).join("")}
+    <p class="muted" style="margin:12px 0 0;font-size:13px">No ties: each of your teams needs a different total. If the site blocks a tie, nudge the part you're least sure about by 0.1.</p>`;
+}
+function showRubric() { modal({ title: "Judging rubric", body: rubricBody(), ok: "Close", cancel: null, tall: true }); }
 
 const $app = document.getElementById("app");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -420,11 +498,11 @@ function toast(msg) {
 })();
 
 // ---------- modal ----------
-function modal({ title, body, ok = "OK", cancel = "Cancel", danger = false }) {
+function modal({ title, body, ok = "OK", cancel = "Cancel", danger = false, tall = false }) {
   return new Promise(res => {
     const root = document.getElementById("modalRoot");
-    root.innerHTML = `<div class="modal-bg"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}">
-      <h3 style="display:flex;align-items:center;gap:8px">${danger ? ic("alert") : ""}${esc(title)}</h3><div>${body}</div>
+    root.innerHTML = `<div class="modal-bg"><div class="modal${tall ? " tall" : ""}" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+      <h3 style="display:flex;align-items:center;gap:8px">${danger ? ic("alert") : ""}${esc(title)}</h3><div class="mbody">${body}</div>
       <div class="row">${cancel ? `<button data-a="0">${esc(cancel)}</button>` : ""}
       <button class="${danger ? "danger" : "primary"}" data-a="1">${esc(ok)}</button></div></div></div>`;
     const bg = root.querySelector(".modal-bg"), m = root.querySelector(".modal");
@@ -444,7 +522,7 @@ function modal({ title, body, ok = "OK", cancel = "Cancel", danger = false }) {
     // phones: drag the sheet down to dismiss
     let sy = null, dy = 0, t0 = 0;
     m.addEventListener("pointerdown", e => {
-      if (innerWidth > 600 || e.target.closest("button,input,textarea,select,a")) return;
+      if (innerWidth > 600 || e.target.closest("button,input,textarea,select,a,summary") || (tall && e.target.closest(".mbody"))) return;
       sy = e.clientY; dy = 0; t0 = performance.now(); m.style.transition = "none"; m.setPointerCapture?.(e.pointerId);
     });
     m.addEventListener("pointermove", e => {
@@ -464,7 +542,7 @@ function modal({ title, body, ok = "OK", cancel = "Cancel", danger = false }) {
 }
 
 // ---------- shared live state ----------
-const S = { config: { rubric: [], locked: false }, teams: [], judges: [], scores: [], admins: [], participants: [], user: null };
+const S = { config: { rubric: RUBRIC, locked: false }, teams: [], judges: [], scores: [], admins: [], participants: [], user: null };
 let unsubs = [];
 function stopAll() { unsubs.forEach(u => u()); unsubs = []; S.judgesLoaded = false; }
 function sub(ref, cb) { unsubs.push(onSnapshot(ref, cb, err => { console.error(err); showError(err); })); }
@@ -474,7 +552,7 @@ function showError(err) {
   $app.prepend(n);
 }
 function listenCommon(render) {
-  sub(doc(db, "config", "main"), d => { S.config = Object.assign({ rubric: [], locked: false }, d.data() || {}); render(); });
+  sub(doc(db, "config", "main"), d => { S.config = Object.assign({ locked: false }, d.data() || {}, { rubric: RUBRIC }); render(); });
   sub(collection(db, "teams"), q => { S.teams = q.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (a.order ?? 0) - (b.order ?? 0) || a.name.localeCompare(b.name)); render(); });
   sub(collection(db, "judges"), q => { S.judges = q.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => a.name.localeCompare(b.name)); S.judgesLoaded = true; render(); });
 }
@@ -675,6 +753,7 @@ function renderTeamList() {
   paint("teams-" + J.div, `
     <div class="card"><div class="hello">${avatar(me.name, "lg")}<div class="grow"><h2>Hi ${esc(me.name.split(" ")[0])}</h2>
       <div class="muted">${esc(DIV[J.div])} judge · ${esc(S.user.email)}</div></div></div>
+      <button class="rubbtn" id="rub" style="margin-top:14px">${ic("list")} <span class="grow" style="text-align:left"><b>Judging rubric</b><span class="muted" style="display:block;font-size:13px">What a 1 to 5 means for each part</span></span>${ic("chev")}</button>
       <div class="row" style="margin-top:14px;gap:12px"><div class="progress" style="flex:1 1 120px"><span style="width:${teams.length ? Math.round(100 * nDone / teams.length) : 0}%"></span></div><b style="font-size:14px">${nDone} of ${teams.length} scored</b></div></div>
     ${S.config.locked ? `<div class="alert info">${ic("lock")}<span>Scoring is closed. Thanks for judging!</span></div>` : ""}
     ${!rubricReady ? `<div class="alert info">${ic("info")}<span>The rubric hasn't been published yet. This page updates by itself when it is.</span></div>` : ""}
@@ -685,6 +764,7 @@ function renderTeamList() {
       : `<p class="muted">No teams added yet.</p>`}</div>
     <p class="muted" style="display:flex;gap:8px">${ic("info")}<span>Every team needs a different total from you so they can be ranked. You can edit a score after submitting, as long as it doesn't tie with another team.</span></p>`, true);
   bindSignOut();
+  document.getElementById("rub").onclick = showRubric;
   $app.querySelectorAll("[data-t]").forEach(b => b.onclick = () => {
     J.view = "score"; J.teamId = b.dataset.t;
     const s = myScores().find(x => x.teamId === J.teamId);
@@ -697,25 +777,37 @@ function draftTotal() {
   return S.config.rubric.reduce((a, c) => a + (J.draft[c.id] != null ? J.draft[c.id] : 0), 0);
 }
 
+
+// the level description under each slider, following the current score
+function guideHTML(c, v) {
+  const lv = levelsFor(v);
+  if (!lv.length) return `<div class="gempty">Pick a score to see what it means for <b>${esc(c.name)}</b>.</div>`;
+  if (lv.length === 2) return `<div class="gtitle">Between ${lvlTag(lv[0])} and ${lvlTag(lv[1])}</div>${lv.map(n => `<div class="gdesc l${n}"><b>${n}:</b> ${esc(c.levels[n - 1])}</div>`).join("")}`;
+  const n = lv[0];
+  return `<div class="gtitle">${lvlTag(n)}${Math.abs(v - n) > 0.001 ? `<span class="muted" style="font-size:12.5px">closest to ${n}</span>` : ""}</div><div class="gdesc l${n}">${esc(c.levels[n - 1])}</div>`;
+}
+
 function renderScoreSheet() {
   const team = S.teams.find(t => t.id === J.teamId);
   if (!team) { J.view = "teams"; return renderTeamList(); }
   const existing = myScores().find(s => s.teamId === team.id);
   const rub = S.config.rubric;
-  paint("sheet-" + team.id, `<button class="backlink" id="back">${ic("left")} All teams</button>
+  paint("sheet-" + team.id, `<div class="row" style="justify-content:space-between;align-items:center"><button class="backlink" id="back">${ic("left")} All teams</button><button class="small" id="rub" style="margin-bottom:12px">${ic("list")} Full rubric</button></div>
     <div class="card"><div class="sheethead">${avatar(team.name, "lg")}<div class="grow"><h2>${esc(team.name)}</h2>
       <div class="muted" id="prog"></div></div></div>
       <div class="progress"><span id="progbar" style="width:0"></span></div>
     ${existing ? `<div class="alert info" style="margin-bottom:0">${ic("edit")}<span>You submitted <b>${fmt(existing.total)}</b> for this team. Change any score and press Update.</span></div>` : ""}
     </div>
-    <div class="card"><div class="howto">${ic("info")}<span>Drag the slider, tap a whole number, or use − / + for tenths (e.g. 3.7).</span></div>${rub.map((c, i) => { const v = J.draft[c.id]; return `<div class="crit ${v != null ? "has" : ""}" data-crit="${esc(c.id)}"><div class="ch"><span class="num">${i + 1}</span><h3 class="grow" style="margin:0">${esc(c.name)}</h3></div>
-      ${c.desc ? `<div class="muted desc">${esc(c.desc)}</div>` : ""}
+    <div class="card"><div class="howto">${ic("info")}<span>Drag the slider, tap a whole number, or use − / + for tenths (e.g. 3.7). The box under each slider shows what that score means.</span></div>${rub.map((c, i) => { const v = J.draft[c.id]; return `<div class="crit ${v != null ? "has" : ""}" data-crit="${esc(c.id)}"><div class="ch"><span class="num">${i + 1}</span><h3 class="grow" style="margin:0">${esc(c.name)}</h3></div>
+      ${c.q ? `<div class="muted desc">${esc(c.q)}</div>` : ""}
       <div class="dial"><div class="dialtop"><button class="nudge" data-n="-1" aria-label="Lower ${esc(c.name)} by 0.1">−</button><output aria-live="polite">${v != null ? v.toFixed(1) : "–"}</output><button class="nudge" data-n="1" aria-label="Raise ${esc(c.name)} by 0.1">+</button></div>
         <input class="slider" type="range" min="1" max="5" step="0.1" value="${v ?? 3}" aria-label="${esc(c.name)} score" style="--p:${v != null ? ((v - 1) / 4 * 100) : 0}%">
-        <div class="quick">${[1,2,3,4,5].map(q => `<button data-q="${q}" class="${v === q ? "on" : ""}">${q}.0</button>`).join("")}</div></div></div>`; }).join("")}
+        <div class="quick">${[1,2,3,4,5].map(q => `<button data-q="${q}" class="${v === q ? "on" : ""}">${q}.0</button>`).join("")}</div>
+        ${c.levels ? `<div class="guide" aria-live="polite">${guideHTML(c, v)}</div><button class="lvall" data-all>${ic("list")} <span>See all 5 levels</span></button><div class="lvlist" hidden>${c.levels.map((d, k) => `<button class="rlv l${k + 1}" data-lv="${k + 1}"><span class="n">${k + 1}</span><span><b>${LEVELS[k]}</b><span class="d">${esc(d)}</span></span></button>`).join("")}<p class="muted" style="margin:6px 2px 0;font-size:12.5px">Tap a level to set that score, then fine-tune with − / +.</p></div>` : ""}</div></div>`; }).join("")}
     </div>
     <div class="totalbar" id="tbar"><div class="ring"><svg viewBox="0 0 66 66"><circle class="bg" cx="33" cy="33" r="28"/><circle class="fg" id="ringfg" cx="33" cy="33" r="28" stroke-dasharray="175.9" stroke-dashoffset="175.9"/></svg><span class="n" id="tot">0.0</span></div>
     <div class="mid"><div class="lbl" id="totmax"></div><div class="msg" id="tmsg"></div></div><button class="primary" id="submit">${existing ? "Update score" : "Submit score"}</button></div>`, true);
+  document.getElementById("rub").onclick = showRubric;
   document.getElementById("back").onclick = async () => {
     const saved = existing?.scores || {}, dirty = rub.some(c => J.draft[c.id] != null && J.draft[c.id] !== saved[c.id]);
     if (dirty && !await modal({ title: "Leave without saving?", body: `<p>Your changes for ${esc(team.name)} haven't been ${existing ? "updated" : "submitted"} yet.</p>`, ok: "Leave", cancel: "Keep scoring", danger: true })) return;
@@ -723,12 +815,16 @@ function renderScoreSheet() {
   };
   $app.querySelectorAll(".crit[data-crit]").forEach(crit => {
     const cid = crit.dataset.crit, out = crit.querySelector("output"), sl = crit.querySelector(".slider");
+    const cdef = rub.find(c => c.id === cid), guide = crit.querySelector(".guide"), list = crit.querySelector(".lvlist"), all = crit.querySelector("[data-all]");
+    const markList = v => list && list.querySelectorAll("[data-lv]").forEach(b => b.classList.toggle("on", levelsFor(v).includes(Number(b.dataset.lv))));
+    markList(J.draft[cid]);
     const set = (v, bump = true) => {
       v = Math.round(Math.min(5, Math.max(1, v)) * 10) / 10;
       const changed = J.draft[cid] !== v;
       J.draft[cid] = v; crit.classList.add("has");
       out.textContent = v.toFixed(1); sl.value = v; sl.style.setProperty("--p", ((v - 1) / 4 * 100) + "%");
       crit.querySelectorAll("[data-q]").forEach(q => q.classList.toggle("on", Number(q.dataset.q) === v));
+      if (guide) { const was = guide.dataset.lv, now = levelsFor(v).join(","); if (was !== now) { guide.innerHTML = guideHTML(cdef, v); guide.dataset.lv = now; guide.classList.remove("flash"); void guide.offsetWidth; guide.classList.add("flash"); } markList(v); }
       if (changed && bump) { out.classList.remove("bump"); void out.offsetWidth; out.classList.add("bump"); if (navigator.vibrate) try { navigator.vibrate(6); } catch {} }
       updateTotalBar();
     };
@@ -736,6 +832,8 @@ function renderScoreSheet() {
     sl.addEventListener("change", () => set(Number(sl.value)));
     sl.addEventListener("click", () => { if (J.draft[cid] == null) set(Number(sl.value)); });
     crit.querySelectorAll("[data-q]").forEach(q => q.onclick = () => set(Number(q.dataset.q)));
+    if (all) all.onclick = () => { const open = list.hidden; list.hidden = !open; all.classList.toggle("open", open); all.querySelector("span").textContent = open ? "Hide levels" : "See all 5 levels"; };
+    crit.querySelectorAll("[data-lv]").forEach(b => b.onclick = () => set(Number(b.dataset.lv)));
     crit.querySelectorAll("[data-n]").forEach(n => n.onclick = () => set((J.draft[cid] ?? 3) + Number(n.dataset.n) / 10));
   });
   document.getElementById("submit").onclick = submitScore;
@@ -870,9 +968,9 @@ function adminBoard(el) {
   const tied = new Set(avgs.filter((v,i) => avgs.indexOf(v) !== i));
   const need = teams.length * judges.length;
   let rank = 0;
-  const head = `<div class="row" style="justify-content:space-between;align-items:center">${divToggle()}<span class="live" style="margin-bottom:14px"><i></i> Live</span></div>
+  const head = `<div class="row" style="justify-content:space-between;align-items:center">${divToggle()}<span class="row" style="gap:10px;margin-bottom:14px;align-items:center"><button class="small" id="rubv">${ic("list")} Rubric</button><span class="live" style="margin:0"><i></i> Live</span></span></div>
     <div class="seg subtabs" role="tablist">${[["rank","Ranking"],["scores","Scores"],["awards","Awards"]].map(([k,l]) => `<button data-sub="${k}" class="${A.sub === k ? "on" : ""}">${l}</button>`).join("")}</div>`;
-  const bindSub = () => { bindDiv(el); el.querySelectorAll("[data-sub]").forEach(b => b.onclick = () => { A.sub = b.dataset.sub; renderAdmin(true); }); };
+  const bindSub = () => { bindDiv(el); el.querySelector("#rubv").onclick = showRubric; el.querySelectorAll("[data-sub]").forEach(b => b.onclick = () => { A.sub = b.dataset.sub; renderAdmin(true); }); };
   if (A.sub === "scores") { el.innerHTML = head + boardScores(teams, judges, sc, rows); bindSub(); bindReset(el); return; }
   if (A.sub === "awards") { el.innerHTML = head + boardAwards(rows); bindSub(); return; }
   el.innerHTML = head + `
