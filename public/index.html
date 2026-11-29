@@ -94,10 +94,10 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:now
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, signInAnonymously, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut, sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, signInAnonymously, GoogleAuthProvider, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut, sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, collection, onSnapshot, setDoc, addDoc, updateDoc, deleteDoc, runTransaction, query, where, deleteField, serverTimestamp, writeBatch, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-const FIREBASE_CONFIG = { apiKey: "AIzaSyABhL2_Nbpmh89EU1UAZ5e1qUBlqeg_jX0", authDomain: "gaicom-judging.firebaseapp.com", projectId: "gaicom-judging", storageBucket: "gaicom-judging.firebasestorage.app", messagingSenderId: "705285487864", appId: "1:705285487864:web:e8e06676ccf799aa244f0d" };
+const FIREBASE_CONFIG = { apiKey: "AIzaSyABhL2_Nbpmh89EU1UAZ5e1qUBlqeg_jX0", authDomain: /(^|\.)gaicom-judging\.(web\.app|firebaseapp\.com)$/.test(location.hostname) ? location.hostname : "gaicom-judging.firebaseapp.com", projectId: "gaicom-judging", storageBucket: "gaicom-judging.firebasestorage.app", messagingSenderId: "705285487864", appId: "1:705285487864:web:e8e06676ccf799aa244f0d" };
 
 const app = initializeApp(FIREBASE_CONFIG);
 const auth = getAuth(app);
@@ -164,6 +164,27 @@ if (isSignInWithEmailLink(auth, location.href)) {
   }, 0);
 }
 
+// ---------- Google sign-in (full-page redirect: never blocked like popups) ----------
+function googleSignIn(hintEmail, judgeId) {
+  const p = new GoogleAuthProvider();
+  p.setCustomParameters(hintEmail ? { login_hint: hintEmail, prompt: "select_account" } : { prompt: "select_account" });
+  try { sessionStorage.setItem("pendingJudge", judgeId || ""); } catch {}
+  $app.innerHTML = `<p><span class="spin"></span> Taking you to Google…</p>`;
+  signInWithRedirect(auth, p);
+}
+getRedirectResult(auth).then(async res => {
+  let jid = ""; try { jid = sessionStorage.getItem("pendingJudge") || ""; } catch {}
+  if (!res || !jid) return;
+  const js = await getDoc(doc(db, "judges", jid)).catch(() => null);
+  const j = js?.exists() ? js.data() : null;
+  if (j && emailKey(res.user.email) !== j.emailKey) {
+    try { sessionStorage.setItem("signinErr", `You signed in as ${res.user.email}, but ${j.name} needs ${j.email}. Try again and pick that account.`); } catch {}
+    await signOut(auth);
+  } else { try { sessionStorage.removeItem("pendingJudge"); } catch {} }
+}).catch(e => {
+  document.getElementById("app").insertAdjacentHTML("afterbegin", `<div class="alert bad">Google sign-in didn't finish: ${esc(e.message)}. Try again.</div>`);
+});
+
 // ---------- routing ----------
 const route = () => location.hash.replace("#", "");
 window.addEventListener("hashchange", start);
@@ -194,6 +215,7 @@ const myJudge = () => { const k = myKey(); return k ? S.judges.find(j => j.email
 
 async function startJudge(div) {
   J = { div, view: "teams", teamId: null, draft: {}, msg: "", pick: null, err: "" };
+  try { const e = sessionStorage.getItem("signinErr"); if (e) { J.err = e; J.pick = sessionStorage.getItem("pendingJudge") || null; sessionStorage.removeItem("signinErr"); } } catch {}
   hero(`${DIV[div]} judging`, "Tap your name, sign in with your email, then score each team.");
   if (!S.user) { $app.innerHTML = `<p><span class="spin"></span> Connecting…</p>`; try { await signInAnonymously(auth); } catch (e) { $app.innerHTML = `<div class="alert bad">Couldn't connect: ${esc(e.message)}</div>`; } return; }
   listenCommon(renderJudge);
@@ -258,16 +280,7 @@ function renderSignIn() {
     <p class="muted" style="margin-top:12px">${google ? "Choose the Google account for this email." : "If this email isn't a Google account, use the sign-in link. It may take a minute to arrive; check spam."}</p>
     <div id="sentmsg"></div></div>`;
   document.getElementById("back").onclick = () => { J.pick = null; renderJudge(); };
-  document.getElementById("gsi").onclick = async () => {
-    const p = new GoogleAuthProvider(); p.setCustomParameters({ login_hint: j.email, prompt: "select_account" });
-    try {
-      const res = await signInWithPopup(auth, p);
-      if (emailKey(res.user.email) !== j.emailKey) {
-        const used = res.user.email; await signOut(auth);
-        J.err = `You signed in as ${used}, but ${j.name} needs ${j.email}. Try again with that account.`; J.pick = j.id; renderJudge();
-      }
-    } catch (e) { if (e.code !== "auth/popup-closed-by-user" && e.code !== "auth/cancelled-popup-request") { J.err = e.message; renderJudge(); } }
-  };
+  document.getElementById("gsi").onclick = () => googleSignIn(j.email, j.id);
   document.getElementById("link").onclick = async () => {
     try {
       await sendSignInLinkToEmail(auth, j.email, { url: location.origin + location.pathname + "#judge-" + J.div.toLowerCase(), handleCodeInApp: true });
@@ -386,7 +399,7 @@ function startAdmin() {
   const who = document.getElementById("who");
   if (!S.user || S.user.isAnonymous) {
     $app.innerHTML = `<div class="card"><h2>Organizer sign-in</h2><p class="muted">Sign in with an approved GAICOM Google account.</p><button class="primary" id="g">Sign in with Google</button></div>`;
-    document.getElementById("g").onclick = async () => { try { if (S.user) await signOut(auth); await signInWithPopup(auth, new GoogleAuthProvider()); } catch (e) { $app.insertAdjacentHTML("beforeend", `<div class="alert bad">${esc(e.message)}</div>`); } };
+    document.getElementById("g").onclick = () => googleSignIn(null, null);
     return;
   }
   who.innerHTML = `${esc(S.user.email)} <button class="small" id="so">Sign out</button>`;
