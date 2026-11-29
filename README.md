@@ -16,7 +16,7 @@ Direct links if you want to skip the first screens: [organizers](https://gaicom-
 1. Open the link → **I'm a judge** → **Middle School** or **High School**.
 2. Tap their name. Their email is shown next to it. (Name missing? The page links to the other panel.)
 3. Sign in with that email: **Sign in with Google**, or **Email me a sign-in link** for non-Google emails.
-4. Score each criterion from **1.0 to 5.0 in half points** and submit.
+4. Score each criterion from **1.0 to 5.0 with one decimal** (slider, whole-number buttons, or − / + for tenths) and submit.
 5. They can **edit** a score later, as long as scoring is still open.
 
 **No ties:** a judge can't give two teams the same total. If they try, the site blocks it and says which team already has that total. This is enforced by the database rules, not just the page, so it can't be bypassed.
