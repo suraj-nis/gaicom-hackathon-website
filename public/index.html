@@ -222,6 +222,15 @@ mark{background:#fff3b0;border-radius:4px;padding:0 2px}
 .top2 .medal{background:radial-gradient(circle at 30% 30%,#e3e8f1,var(--silver))}
 .top3 .medal{background:radial-gradient(circle at 30% 30%,#f0b88a,var(--bronze))}
 .unr .medal{background:#eceef6;color:var(--muted)}
+.results{border-color:#f6dc8d;background:linear-gradient(180deg,#fffaf0,#fff 60%)}
+.podium{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid #f1ead6}
+.podium:first-of-type{border-top:0}
+.podium .medal{flex:none}
+.podium.top1 .medal{background:radial-gradient(circle at 30% 30%,#ffe27a,var(--gold));box-shadow:0 4px 12px #f2b10b66}
+.podium.top2 .medal{background:radial-gradient(circle at 30% 30%,#e3e8f1,var(--silver))}
+.podium.top3 .medal{background:radial-gradient(circle at 30% 30%,#f0b88a,var(--bronze))}
+.podium .tn{font-weight:700;font-size:17px}
+.who-here{font-size:15px;margin-top:2px}
 .lbrow .tn{font-weight:600}
 .lbrow .sub{font-size:13px;color:var(--muted)}
 .lbrow .bar{height:6px;border-radius:9px;background:#eef0f8;overflow:hidden;margin-top:6px}
@@ -809,12 +818,12 @@ function renderAdminDenied() {
   document.getElementById("so2").onclick = () => signOut(auth);
 }
 
-function renderAdmin() {
+function renderAdmin(force = false) {
   if (!S.judgesLoaded) return;
-  if (document.activeElement && $app.contains(document.activeElement) && ["INPUT","TEXTAREA"].includes(document.activeElement.tagName)) { pendingRender = true; return; }
+  if (!force && document.activeElement && $app.contains(document.activeElement) && ["INPUT","TEXTAREA"].includes(document.activeElement.tagName)) { pendingRender = true; return; }
   const tabs = [["checkin","Check-in","ticket"],["board","Leaderboard","trophy"],["rubric","Rubric","list"],["teams","Teams","users"],["judges","Judges","judge"],["settings","Links & settings","sliders"]];
   paint("admin-" + A.tab + "-" + A.div, `<div class="tabs" role="tablist">${tabs.map(([k,l,i]) => `<button role="tab" aria-selected="${A.tab === k}" data-tab="${k}" class="${A.tab === k ? "on" : ""}">${ic(i)} ${l}</button>`).join("")}</div><div id="pane"></div>`);
-  $app.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { A.tab = b.dataset.tab; renderAdmin(); });
+  $app.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { document.activeElement?.blur?.(); A.tab = b.dataset.tab; renderAdmin(true); });
   ({ checkin: adminCheckin, board: adminBoard, rubric: adminRubric, teams: adminTeams, judges: adminJudges, settings: adminSettings })[A.tab](document.getElementById("pane"));
 }
 let pendingRender = false;
@@ -827,7 +836,7 @@ function shortName(j, all) {
   return clash ? (parts.length > 1 ? `${first} ${parts[parts.length - 1][0]}.` : j.name) : first;
 }
 const divToggle = () => `<div class="seg" role="tablist">${["HS","MS"].map(d => `<button data-div="${d}" class="${A.div === d ? "on" : ""}">${DIV[d]}</button>`).join("")}</div>`;
-function bindDiv(el) { el.querySelectorAll("[data-div]").forEach(b => b.onclick = () => { A.div = b.dataset.div; renderAdmin(); }); }
+function bindDiv(el) { el.querySelectorAll("[data-div]").forEach(b => b.onclick = () => { document.activeElement?.blur?.(); A.div = b.dataset.div; renderAdmin(true); }); }
 
 function adminBoard(el) {
   const teams = S.teams.filter(t => t.division === A.div), judges = S.judges.filter(j => j.division === A.div);
@@ -849,6 +858,18 @@ function adminBoard(el) {
       <div class="stat"><div class="k">${ic("check")} Scores in</div><div class="v">${sc.length}<span class="muted" style="font-size:15px;font-weight:500"> / ${need}</span></div><div class="progress"><span style="width:${need ? Math.round(100 * sc.length / need) : 0}%"></span></div></div>
       <div class="stat"><div class="k">${ic("lock")} Scoring</div><div class="v" style="font-size:20px;color:${S.config.locked ? "var(--bad)" : "var(--ok)"}">${S.config.locked ? "Closed" : "Open"}</div></div>
     </div>
+    ${(() => { const waiting = judges.map(j => ({ j, n: sc.filter(s => s.judgeId === j.id).length })).filter(x => x.n < teams.length);
+      return teams.length && judges.length ? (waiting.length
+        ? `<div class="alert info">${ic("judge")}<div><b>Still scoring:</b> ${waiting.map(x => `${esc(x.j.name)} <span class="muted">(${x.n}/${teams.length})</span>`).join(", ")}</div></div>`
+        : `<div class="alert ok">${ic("check")}<span>All ${judges.length} judges have scored every team.</span></div>`) : ""; })()}
+    ${S.config.locked && rows.some(r => r.avg != null) ? `<div class="card results"><h2>${ic("trophy")} Final results · ${DIV[A.div]}</h2>
+      ${rows.filter(r => r.avg != null).slice(0, 3).map((r, i) => { const kids = (S.participants || []).filter(p => p.teamId === r.t.id).sort((a,b) => a.name.localeCompare(b.name));
+        const here = kids.filter(p => p.checkedIn), gone = kids.filter(p => !p.checkedIn);
+        return `<div class="podium top${i + 1}"><span class="medal">${i + 1}</span><div class="grow"><div class="tn">${esc(r.t.name)} <span class="muted">· ${fmt(r.avg)}</span></div>
+          <div class="who-here">${here.map(p => esc(p.name)).join(", ") || "<span class='muted'>No one checked in</span>"}</div>
+          ${gone.length ? `<div class="muted" style="font-size:13px">Not checked in: ${gone.map(p => esc(p.name)).join(", ")}</div>` : ""}</div></div>`; }).join("")}
+      ${tied.size ? `<div class="alert bad">${ic("alert")}<span>Some averages are tied. Settle the order before announcing.</span></div>` : ""}
+    </div>` : ""}
     <div class="card"><h2>${ic("trophy")} ${DIV[A.div]} leaderboard</h2>
     ${tied.size ? `<div class="alert bad">${ic("alert")}<span>Two or more teams have the same average. Each judge's own totals are unique, but averages across judges can still match. Break the tie by discussion, or reset one judge's score (×) so they re-score.</span></div>` : ""}
     ${!teams.length ? `<p class="muted">No teams yet. Add them in the Teams tab.</p>` : `<div class="lb stagger">${rows.map(r => { const rk = r.avg != null ? ++rank : null; return `
