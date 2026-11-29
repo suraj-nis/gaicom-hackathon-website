@@ -4,19 +4,17 @@ Live scoring for the GAICOM hackathon. Judges score teams on their phones, organ
 
 **Live site:** https://gaicom-judging.web.app
 
-| Who | Link |
-|---|---|
-| Organizers (admin) | https://gaicom-judging.web.app/#admin |
-| Middle school judges | https://gaicom-judging.web.app/#judge-ms |
-| High school judges | https://gaicom-judging.web.app/#judge-hs |
+**One link for everyone:** https://gaicom-judging.web.app. The first screen asks *judge or organizer*, and judges then pick **Middle School** or **High School**.
+
+Direct links if you want to skip the first screens: [organizers](https://gaicom-judging.web.app/#admin) · [middle school judges](https://gaicom-judging.web.app/#judge-ms) · [high school judges](https://gaicom-judging.web.app/#judge-hs)
 
 ---
 
 ## How it works
 
 ### Judges
-1. Open their panel's link (sent in the group chat).
-2. Tap their name. Their email is shown next to it.
+1. Open the link → **I'm a judge** → **Middle School** or **High School**.
+2. Tap their name. Their email is shown next to it. (Name missing? The page links to the other panel.)
 3. Sign in with that email: **Sign in with Google**, or **Email me a sign-in link** for non-Google emails.
 4. Score each criterion from **1.0 to 5.0 in half points** and submit.
 5. They can **edit** a score later, as long as scoring is still open.
@@ -26,7 +24,7 @@ Live scoring for the GAICOM hackathon. Judges score teams on their phones, organ
 Signed in with the wrong account? **Not you? Sign out** is at the top of the page.
 
 ### Organizers
-Sign in at `/#admin` with an approved Google account (see [Admins](#admins)).
+Open the link → **I'm an organizer**, then sign in with an approved Google account (see [Admins](#admins)).
 
 | Tab | What it does |
 |---|---|
@@ -34,7 +32,7 @@ Sign in at `/#admin` with an approved Google account (see [Admins](#admins)).
 | **Rubric** | Add or edit criteria (name, description, weight), or paste/upload a list (`Name \| description \| weight`, one per line). **Publish** pushes it to judges instantly. |
 | **Teams** | Add, rename, remove teams per division. **Load 2026 team names** adds this year's 13 teams. |
 | **Judges** | Add judges with **name + email** to the Middle School or High School panel. |
-| **Links & settings** | Copy the judge links, **add/remove admins**, and **Close scoring** when judging ends (nobody can submit or edit after that). |
+| **Links & settings** | Copy the site link, **add/remove admins**, and **Close scoring** when judging ends (nobody can submit or edit after that). |
 
 > **Heads-up:** each judge's totals are unique, but the **average** across several judges can still tie. The leaderboard flags this in red; break it by discussion, or delete one judge's score so they re-score.
 
@@ -44,7 +42,7 @@ Sign in at `/#admin` with an approved Google account (see [Admins](#admins)).
 
 - [ ] Rubric published (Rubric tab)
 - [ ] All judges added with the right email and panel (Judges tab)
-- [ ] Judge links posted in each panel's group chat
+- [ ] The link posted in the judges' group chat
 - [ ] Ask judges to sign in **before** presentations start
 - [ ] After the last team: **Close scoring** (Links & settings)
 - [ ] Screenshot or note the final leaderboard

@@ -80,7 +80,23 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:now
 @media(max-width:640px){.critedit{grid-template-columns:minmax(0,1fr) 80px 44px}.critedit .desc{grid-column:1/-1;order:3}}
 .spin{display:inline-block;width:18px;height:18px;border:3px solid #cfd6ff;border-top-color:var(--blue);border-radius:50%;animation:s 1s linear infinite;vertical-align:middle}
 @keyframes s{to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin-top:6px}
+.choice{display:flex;gap:16px;align-items:center;padding:22px;border-radius:18px;background:#fff;border:1px solid var(--line);text-decoration:none;color:var(--ink);box-shadow:0 10px 30px #0d113012;transition:transform .15s,box-shadow .15s,border-color .15s;min-height:118px}
+.choice:hover,.choice:focus-visible{transform:translateY(-2px);border-color:var(--blue2);box-shadow:0 14px 34px #2f55ff26}
+.choice .ic{flex:none;width:58px;height:58px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(150deg,var(--navy),var(--blue));color:#fff;font-weight:700;font-size:18px;letter-spacing:.5px}
+.choice h3{font-size:19px;margin:0 0 2px}
+.choice p{margin:0;color:var(--muted);font-size:14px;line-height:1.4}
+.choice .arrow{margin-left:auto;color:var(--blue);font-size:24px;flex:none}
+.step{font-size:13px;color:var(--muted);margin:0 0 6px;font-weight:500}
+.backlink{display:inline-flex;align-items:center;gap:6px;color:var(--muted);text-decoration:none;font-size:14px;margin-bottom:12px;min-height:44px}
+.backlink:hover{color:var(--ink)}
+.other{margin-top:14px;padding:14px 16px;border-radius:12px;background:#eef1ff;color:#24308a;font-size:15px}
+.other a{color:var(--blue);font-weight:600}
+.hero{background-image:radial-gradient(circle at 1px 1px,#ffffff16 1px,transparent 0),radial-gradient(1200px 400px at 80% 120%,#1d3cff55,transparent 60%),linear-gradient(160deg,var(--navy),var(--navy2));background-size:22px 22px,auto,auto}
+.hero.big{padding-block:clamp(36px,6vw,72px)}
+.hero.big h1{font-size:clamp(30px,5vw,48px)}
+
+@media(prefers-reduced-motion:reduce){.spin{animation:none}.choice{transition:none}.choice:hover{transform:none}}
 </style>
 </head>
 <body>
@@ -116,7 +132,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 const fmt = n => { const r = Math.round(n*100)/100; return Number.isInteger(Math.round(r*100)/10) ? r.toFixed(1) : r.toFixed(2); };
 const emailKey = e => { e = String(e || "").trim().toLowerCase(); const [u, d] = e.split("@"); return (d === "gmail.com" || d === "googlemail.com") ? u.split("+")[0].replace(/\./g, "") + "@gmail.com" : e; };
 const totalKey = t => String(Math.round(t*100));
-const hero = (t, s) => { document.getElementById("heroTitle").textContent = t; document.getElementById("heroSub").textContent = s; };
+const hero = (t, s, big = false) => { document.getElementById("heroTitle").textContent = t; document.getElementById("heroSub").textContent = s; document.querySelector(".hero").classList.toggle("big", big); };
 
 // ---------- modal ----------
 function modal({ title, body, ok = "OK", cancel = "Cancel", danger = false }) {
@@ -201,10 +217,31 @@ async function start() {
   const who = document.getElementById("who"); who.textContent = "";
   if (r === "judge-ms" || r === "judge-hs") return startJudge(r === "judge-ms" ? "MS" : "HS");
   if (r === "admin") return startAdmin();
-  hero("GAICOM Hackathon judging", "Judges: use the link you were sent for your panel.");
-  $app.innerHTML = `<div class="card"><h2>Pick your panel</h2><div class="pick">
-    <a class="btn" href="#judge-ms">Middle School judges</a><a class="btn" href="#judge-hs">High School judges</a></div></div>
-    <p class="muted">Organizers: <a href="#admin">admin sign-in</a></p>`;
+  if (r === "judge") return renderDivisionChoice();
+  renderHome();
+}
+
+// ---------- home & panel choice ----------
+const ICON_JUDGE = `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="m9 13 2 2 4-4"/></svg>`;
+const ICON_ORG = `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20h16"/><path d="M7 16v-5"/><path d="M12 16V6"/><path d="M17 16v-8"/></svg>`;
+const choice = (href, ic, title, sub) => `<a class="choice" href="${href}"><span class="ic">${ic}</span><span><h3>${title}</h3><p>${sub}</p></span><span class="arrow" aria-hidden="true">→</span></a>`;
+
+function renderHome() {
+  hero("GAICOM Hackathon Judging", "Welcome! Tell us who you are to get started.", true);
+  $app.innerHTML = `<div class="choices">
+    ${choice("#judge", ICON_JUDGE, "I'm a judge", "Score the teams as they present.")}
+    ${choice("#admin", ICON_ORG, "I'm an organizer", "Live leaderboard, rubric, teams and judges.")}
+  </div>`;
+}
+
+function renderDivisionChoice() {
+  hero("Judge sign-in", "Pick the panel you're judging today.", true);
+  $app.innerHTML = `<a class="backlink" href="#">← Back</a>
+    <p class="step">Step 1 of 2</p><h2>Which panel are you judging?</h2>
+    <div class="choices">
+      ${choice("#judge-ms", "MS", "Middle School", "Middle school teams.")}
+      ${choice("#judge-hs", "HS", "High School", "High school teams.")}
+    </div>`;
 }
 
 // =====================================================================
@@ -250,22 +287,21 @@ function renderJudge() {
     document.getElementById("so3").onclick = () => signOut(auth);
     return;
   }
-  if (me && me.division !== J.div) {
-    $app.innerHTML = `<div class="alert bad">You're signed in as ${esc(me.name)}, who is on the ${esc(DIV[me.division])} panel.</div>
-      <div class="row"><a class="btn primary" href="#judge-${me.division.toLowerCase()}">Go to ${esc(DIV[me.division])} judging</a><button id="so4">Not you? Sign out</button></div>`;
-    document.getElementById("so4").onclick = () => signOut(auth);
-    return;
-  }
+  if (me && me.division !== J.div) { location.replace("#judge-" + me.division.toLowerCase()); return; }
   if (!me) return J.pick ? renderSignIn() : renderPickName();
   if (J.view === "score") return renderScoreSheet();
   renderTeamList();
 }
 
 function renderPickName() {
+  if (!S.judgesLoaded) { $app.innerHTML = `<p><span class="spin"></span> Loading…</p>`; return; }
+  const other = J.div === "MS" ? "HS" : "MS";
+  const otherLink = `<div class="other">Don't see your name? <a href="#judge-${other.toLowerCase()}">Check ${DIV[other]} judging →</a><br><span class="muted">Still missing? Ask an organizer to add you.</span></div>`;
   const list = S.judges.filter(j => j.division === J.div);
-  if (!list.length) { $app.innerHTML = `<div class="card"><h2>Waiting for the organizers</h2><p class="muted">No judges have been added to the ${esc(DIV[J.div])} panel yet. Keep this page open; it updates by itself.</p></div>`; return; }
-  $app.innerHTML = `<div class="card"><h2>Who are you?</h2><p class="muted">Tap your name. You'll then sign in with the email listed next to it.</p>
-    <div class="pick">${list.map(j => `<button data-j="${esc(j.id)}"><span><b>${esc(j.name)}</b><br><span class="muted">${esc(j.email)}</span></span></button>`).join("")}</div></div>`;
+  const top = `<a class="backlink" href="#judge">← Change panel</a><p class="step">Step 2 of 2 · ${DIV[J.div]}</p>`;
+  if (!list.length) { $app.innerHTML = top + `<div class="card"><h2>No judges here yet</h2><p class="muted">No judges have been added to the ${esc(DIV[J.div])} panel yet. This page updates by itself.</p>${otherLink}</div>`; return; }
+  $app.innerHTML = top + `<div class="card"><h2>Who are you?</h2><p class="muted">Tap your name. You'll then sign in with the email listed next to it.</p>
+    <div class="pick">${list.map(j => `<button data-j="${esc(j.id)}"><span><b>${esc(j.name)}</b><br><span class="muted">${esc(j.email)}</span></span></button>`).join("")}</div>${otherLink}</div>`;
   $app.querySelectorAll("[data-j]").forEach(b => b.onclick = () => { J.pick = b.dataset.j; J.err = ""; renderJudge(); });
 }
 
@@ -564,9 +600,11 @@ function adminJudges(el) {
 
 function adminSettings(el) {
   const base = location.origin + location.pathname;
-  el.innerHTML = `<div class="card"><h2>Judge links</h2><p class="muted">Send each link in the matching panel's group chat.</p>
-    ${["MS","HS"].map(d => `<h3 style="margin-top:12px">${DIV[d]}</h3><div class="copy"><code>${esc(base)}#judge-${d.toLowerCase()}</code><button class="small" data-copy="${esc(base)}#judge-${d.toLowerCase()}">Copy</button></div>`).join("")}
-    </div>
+  el.innerHTML = `<div class="card"><h2>The link</h2><p class="muted">One link for everyone. Judges tap "I'm a judge" and pick their panel; organizers tap "I'm an organizer".</p>
+    <div class="copy"><code>${esc(base)}</code><button class="small" data-copy="${esc(base)}">Copy</button></div>
+    <details style="margin-top:12px"><summary class="muted">Direct links (skip the first screens)</summary>
+    ${[["Middle School judges","#judge-ms"],["High School judges","#judge-hs"],["Organizers","#admin"]].map(([l,h]) => `<h3 style="margin-top:10px">${l}</h3><div class="copy"><code>${esc(base + h)}</code><button class="small" data-copy="${esc(base + h)}">Copy</button></div>`).join("")}
+    </details></div>
     <div class="card"><h2>Admins</h2><p class="muted">People here get this dashboard when they sign in with Google using that email.</p>
     ${OWNERS.map(e => `<div class="list-item"><span class="grow">${esc(e)}</span><span class="pill">Owner</span></div>`).join("")}
     ${(S.admins || []).map(a => `<div class="list-item"><span class="grow">${esc(a.email)}</span><span class="muted">added by ${esc(a.addedBy || "?")}</span>
