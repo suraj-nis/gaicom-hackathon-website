@@ -37,6 +37,9 @@ service cloud.firestore {
     match /teams/{d}  { allow read: if signedIn(); allow write: if isAdmin(); }
     match /judges/{d} { allow read: if signedIn(); allow write: if isAdmin(); }
 
+    // participants + check-in status: organizers only (student names stay private)
+    match /participants/{d} { allow read, write: if isAdmin(); }
+
     // extra admins: doc id = normalized email
     match /admins/{key} {
       allow read: if isAdmin();

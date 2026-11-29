@@ -28,6 +28,7 @@ Open the link → **I'm an organizer**, then sign in with an approved Google acc
 
 | Tab | What it does |
 |---|---|
+| **Check-in** | Front-desk check-in, team by team with each participant. Tap a name to check them in (tap again to undo), **All** checks in a whole team. Teams with nobody here turn red and are listed at the top once check-in starts. Search, filters (Nobody here / Partial / Full), **Edit roster** to add/rename/remove participants, and **Copy attendance** (CSV for Google Sheets, e.g. for awards). |
 | **Leaderboard** | Live ranking per division (average of judges' totals), each judge's score, criterion averages. **×** deletes a score so a judge can redo it. |
 | **Rubric** | Add or edit criteria (name, description, weight), or paste/upload a list (`Name \| description \| weight`, one per line). **Publish** pushes it to judges instantly. |
 | **Teams** | Add, rename, remove teams per division. **Load 2026 team names** adds this year's 13 teams. |
@@ -40,6 +41,7 @@ Open the link → **I'm an organizer**, then sign in with an approved Google acc
 
 ## Event-day checklist
 
+- [ ] Rosters correct (Check-in → Edit roster)
 - [ ] Rubric published (Rubric tab)
 - [ ] All judges added with the right email and panel (Judges tab)
 - [ ] The link posted in the judges' group chat
@@ -74,6 +76,7 @@ firebase.json       Firebase Hosting + Firestore config
 | `scores/{judgeId__teamId}` | per-criterion scores, `total`, `totalKey` |
 | `locks/{judgeId__totalKey}` | reserves a total for one team, so no two teams share it |
 | `admins/{emailKey}` | extra admins added from the dashboard |
+| `participants/{id}` | student name, team, check-in status/time (organizers only; names are never in the code) |
 
 ### Security rules, in plain English
 - Only admins can change the rubric, teams, judges, or delete scores.

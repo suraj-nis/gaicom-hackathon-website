@@ -67,6 +67,37 @@ textarea{min-height:120px}
 .pill.done{background:var(--okbg);color:var(--ok)}
 .pill.bad{background:var(--badbg);color:var(--bad)}
 .pill.dark{background:#0d11300d;color:var(--ink)}
+.pill.warn{background:#fff3df;color:var(--warn)}
+.search{position:relative}
+.search svg.i{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.search input{padding-left:42px}
+.filters{display:flex;gap:6px;flex-wrap:wrap}
+.chipbtn{min-height:36px;border-radius:99px;font-size:13px;padding:4px 12px;background:#fff}
+.chipbtn.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.ci-team{border:1px solid var(--line);border-radius:18px;background:#fff;margin-bottom:12px;overflow:hidden;box-shadow:var(--shadow);transition:box-shadow .3s,border-color .3s;scroll-margin-top:90px}
+.ci-team.none{border-color:#f2b9bf;box-shadow:0 0 0 3px #d92c3714,var(--shadow)}
+.ci-team.none .ci-head{background:linear-gradient(90deg,#fff0f1,#fff 75%)}
+.ci-team.full .ci-head{background:linear-gradient(90deg,#ecf9f2,#fff 75%)}
+.ci-team.flash{box-shadow:0 0 0 4px var(--blue2),var(--shadow)}
+.ci-head{display:flex;align-items:center;gap:12px;padding:12px 14px;flex-wrap:wrap}
+.ci-head .tn{font-weight:600;font-size:16px}
+.bad-t{font-size:13px;color:var(--bad);font-weight:500}
+.ci-list{border-top:1px solid var(--line)}
+.ci-p{display:flex;align-items:center;gap:12px;width:100%;padding:10px 14px;border:0;border-radius:0;border-bottom:1px solid #f0f2f8;background:#fff;text-align:left;justify-content:flex-start;min-height:56px;font-size:15.5px}
+.ci-p:hover:not(.edit){background:#f8f9fe;border-color:#f0f2f8}
+.ci-p:active{transform:none}
+.ci-p:last-child{border-bottom:0}
+.ci-p .nm{flex:1;font-weight:500;min-width:0}
+.ci-p .t{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.ci-p.in .t{color:var(--ok);font-weight:500}
+.ci-box{width:30px;height:30px;border-radius:10px;border:2px solid #c9cfe3;display:grid;place-items:center;flex:none;transition:background .2s,border-color .2s;color:#fff}
+.ci-box svg.i{width:17px;height:17px;stroke-width:3;opacity:0;transform:scale(.5);transition:opacity .15s,transform .25s var(--ease)}
+.ci-p.in .ci-box{background:var(--ok);border-color:var(--ok)}
+.ci-p.in .ci-box svg.i{opacity:1;transform:none}
+.ci-add{display:flex;gap:8px;padding:10px 14px;background:#f8f9fe}
+.ci-add input{flex:1;padding:9px 12px}
+mark{background:#fff3b0;border-radius:4px;padding:0 2px}
+
 .alert{display:flex;gap:10px;align-items:flex-start;border-radius:14px;padding:12px 14px;margin:10px 0;font-size:15px}
 .alert svg.i{margin-top:2px}
 .alert.bad{background:var(--badbg);color:#8d1a20}
@@ -324,6 +355,7 @@ const ICONS = {
   shield:'<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/>', alert:'<path d="M12 3 2 21h20Z"/><path d="M12 10v5"/><path d="M12 18h.01"/>',
   info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/>', clip:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="m9 13 2 2 4-4"/>',
   chart:'<path d="M4 20h16"/><path d="M7 16v-5"/><path d="M12 16V6"/><path d="M17 16v-8"/>', swap:'<path d="M7 7h13l-4-4"/><path d="M17 17H4l4 4"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', ticket:'<path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4Z"/><path d="m9 12 2 2 4-4"/>',
   upload:'<path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 21h14"/>', google:'<circle cx="12" cy="12" r="9"/><path d="M12 12h5a5 5 0 1 1-1.5-3.5"/>'
 };
 const ic = (n, cls = "") => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ""}</svg>`;
@@ -389,7 +421,7 @@ function modal({ title, body, ok = "OK", cancel = "Cancel", danger = false }) {
 }
 
 // ---------- shared live state ----------
-const S = { config: { rubric: [], locked: false }, teams: [], judges: [], scores: [], admins: [], user: null };
+const S = { config: { rubric: [], locked: false }, teams: [], judges: [], scores: [], admins: [], participants: [], user: null };
 let unsubs = [];
 function stopAll() { unsubs.forEach(u => u()); unsubs = []; S.judgesLoaded = false; }
 function sub(ref, cb) { unsubs.push(onSnapshot(ref, cb, err => { console.error(err); showError(err); })); }
@@ -708,7 +740,7 @@ async function submitScore() {
 // =====================================================================
 // ADMIN SIDE
 // =====================================================================
-let A = { tab: "board", div: "HS" };
+let A = { tab: "checkin", div: "HS", q: "", filter: "all", edit: false };
 function startAdmin() {
   hero("Organizer dashboard", "Live leaderboard, rubric, teams and judge panels.");
   const who = document.getElementById("who");
@@ -727,6 +759,7 @@ function startAdmin() {
   paint("admin-loading", loading("Loading dashboard…"));
   listenCommon(renderAdmin);
   sub(collection(db, "scores"), q => { S.scores = q.docs.map(d => ({ id: d.id, ...d.data() })); renderAdmin(); });
+  sub(collection(db, "participants"), q => { S.participants = q.docs.map(d => ({ id: d.id, ...d.data() })); renderAdmin(); });
   sub(collection(db, "admins"), q => { S.admins = q.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => a.email.localeCompare(b.email)); renderAdmin(); });
 }
 function renderAdminDenied() {
@@ -741,10 +774,10 @@ function renderAdminDenied() {
 function renderAdmin() {
   if (!S.judgesLoaded) return;
   if (document.activeElement && $app.contains(document.activeElement) && ["INPUT","TEXTAREA"].includes(document.activeElement.tagName)) { pendingRender = true; return; }
-  const tabs = [["board","Leaderboard","trophy"],["rubric","Rubric","list"],["teams","Teams","users"],["judges","Judges","judge"],["settings","Links & settings","sliders"]];
+  const tabs = [["checkin","Check-in","ticket"],["board","Leaderboard","trophy"],["rubric","Rubric","list"],["teams","Teams","users"],["judges","Judges","judge"],["settings","Links & settings","sliders"]];
   paint("admin-" + A.tab + "-" + A.div, `<div class="tabs" role="tablist">${tabs.map(([k,l,i]) => `<button role="tab" aria-selected="${A.tab === k}" data-tab="${k}" class="${A.tab === k ? "on" : ""}">${ic(i)} ${l}</button>`).join("")}</div><div id="pane"></div>`);
   $app.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { A.tab = b.dataset.tab; renderAdmin(); });
-  ({ board: adminBoard, rubric: adminRubric, teams: adminTeams, judges: adminJudges, settings: adminSettings })[A.tab](document.getElementById("pane"));
+  ({ checkin: adminCheckin, board: adminBoard, rubric: adminRubric, teams: adminTeams, judges: adminJudges, settings: adminSettings })[A.tab](document.getElementById("pane"));
 }
 let pendingRender = false;
 document.addEventListener("focusout", () => setTimeout(() => { if (pendingRender && route() === "admin") { pendingRender = false; renderAdmin(); } }, 150));
@@ -844,7 +877,8 @@ function adminTeams(el) {
   el.querySelector("#addt").onsubmit = async e => { e.preventDefault(); const n = el.querySelector("#tn").value.trim(); if (!n) return; el.querySelector("#tn").value = ""; el.querySelector("#tn").blur(); await addDoc(collection(db, "teams"), { name: n, division: A.div, order: teams.length }); toast(`Added ${n}`); };
   el.querySelectorAll("[data-rmt]").forEach(b => b.onclick = async () => {
     const t = S.teams.find(x => x.id === b.dataset.rmt), n = S.scores.filter(s => s.teamId === t.id).length;
-    if (await modal({ title: `Remove ${t.name}?`, body: n ? `<p>This team has ${n} scores. They'll stay in the database but the team disappears from the leaderboard.</p>` : "<p>The team will disappear for judges right away.</p>", ok: "Remove", danger: true })) { await deleteDoc(doc(db, "teams", t.id)); toast(`Removed ${t.name}`); }
+    const kids = (S.participants || []).filter(p => p.teamId === t.id);
+    if (await modal({ title: `Remove ${t.name}?`, body: `<p>${n ? `This team has ${n} scores. They'll stay in the database but the team disappears from the leaderboard.` : "The team will disappear for judges right away."}${kids.length ? ` Its ${kids.length} participants will be removed from check-in too.` : ""}</p>`, ok: "Remove", danger: true })) { const bt = writeBatch(db); kids.forEach(p => bt.delete(doc(db, "participants", p.id))); bt.delete(doc(db, "teams", t.id)); await bt.commit(); toast(`Removed ${t.name}`); }
   });
   el.querySelectorAll("[data-ren]").forEach(b => b.onclick = () => renameTeam(b.dataset.ren));
   el.querySelector("#seed").onclick = async () => {
@@ -861,6 +895,100 @@ async function renameTeam(id) {
   const inp = root.querySelector("#rn"); inp.value = t.name; inp.focus();
   let val = t.name; inp.oninput = () => val = inp.value;
   if (await p && val.trim()) await updateDoc(doc(db, "teams", id), { name: val.trim() });
+}
+
+// ---------- check-in (organizers only) ----------
+async function promptText(title, current = "", ok = "Save") {
+  const root = document.getElementById("modalRoot");
+  const p = modal({ title, body: `<input id="pt" aria-label="${esc(title)}" autocomplete="off">`, ok });
+  const inp = root.querySelector("#pt"); inp.value = current; inp.focus(); inp.select();
+  let val = current; inp.oninput = () => val = inp.value;
+  inp.onkeydown = e => { if (e.key === "Enter") root.querySelector('[data-a="1"]').click(); };
+  return (await p) ? val.trim() : null;
+}
+const timeStr = ts => { try { const d = ts?.toDate?.(); return d ? d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : ""; } catch { return ""; } };
+
+function adminCheckin(el) {
+  const teams = S.teams.filter(t => t.division === A.div);
+  const ps = S.participants || [];
+  const byTeam = new Map(teams.map(t => [t.id, ps.filter(p => p.teamId === t.id).sort((a,b) => a.name.localeCompare(b.name))]));
+  const st = t => { const l = byTeam.get(t.id), n = l.filter(p => p.checkedIn).length; return { l, n, total: l.length, kind: !l.length ? "empty" : n === 0 ? "none" : n === l.length ? "full" : "part" }; };
+  const all = teams.map(t => ({ t, ...st(t) }));
+  const totalP = all.reduce((a, x) => a + x.total, 0), inP = all.reduce((a, x) => a + x.n, 0);
+  const none = all.filter(x => x.kind === "none"), full = all.filter(x => x.kind === "full"), part = all.filter(x => x.kind === "part");
+  const q = (A.q || "").trim().toLowerCase();
+  const shown = all.filter(x => (A.filter === "all" || (A.filter === "none" && x.kind === "none") || (A.filter === "part" && x.kind === "part") || (A.filter === "full" && x.kind === "full"))
+    && (!q || x.t.name.toLowerCase().includes(q) || x.l.some(p => p.name.toLowerCase().includes(q))));
+  const started = inP > 0, kindCls = x => x.kind === "none" && !started ? "" : x.kind;
+  const pill = x => x.kind === "full" ? `<span class="pill done">${ic("check")} All ${x.total} here</span>`
+    : x.kind === "none" ? (started ? `<span class="pill bad">${ic("alert")} 0/${x.total} here</span>` : `<span class="pill dark">0/${x.total} here</span>`)
+    : x.kind === "empty" ? `<span class="pill dark">No roster</span>` : `<span class="pill warn">${x.n}/${x.total} here</span>`;
+  el.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center">${divToggle()}<span class="live" style="margin-bottom:14px"><i></i> Live</span></div>
+    <div class="stats stagger">
+      <div class="stat"><div class="k">${ic("judge")} Checked in</div><div class="v">${inP}<span class="muted" style="font-size:15px;font-weight:500"> / ${totalP}</span></div><div class="progress"><span style="width:${totalP ? Math.round(100 * inP / totalP) : 0}%"></span></div></div>
+      <div class="stat"><div class="k">${ic("check")} Full teams</div><div class="v" style="color:var(--ok)">${full.length}</div></div>
+      <div class="stat"><div class="k">${ic("users")} Partial</div><div class="v" style="color:var(--warn)">${part.length}</div></div>
+      <div class="stat"><div class="k">${ic("alert")} Nobody here</div><div class="v" style="color:${none.length && started ? "var(--bad)" : "var(--ink)"}">${none.length}</div></div>
+    </div>
+    ${none.length && inP > 0 ? `<div class="alert bad">${ic("alert")}<div><b>${none.length === 1 ? "1 team has" : none.length + " teams have"} nobody checked in yet:</b><div class="row" style="gap:6px;margin-top:8px">${none.map(x => `<button class="small chipbtn" data-jump="${esc(x.t.id)}">${esc(x.t.name)}</button>`).join("")}</div></div></div>` : ""}
+    <div class="card" style="padding:12px">
+      <div class="search">${ic("search")}<input id="ciq" type="search" placeholder="Search a student or team" value="${esc(A.q || "")}" aria-label="Search participants" autocomplete="off"></div>
+      <div class="row" style="margin-top:10px;justify-content:space-between">
+        <div class="filters">${[["all","All",all.length],["none","Nobody here",none.length],["part","Partial",part.length],["full","Full",full.length]].map(([k,l,n]) => `<button class="chipbtn ${A.filter === k ? "on" : ""}" data-f="${k}">${l} <span style="opacity:.7">${n}</span></button>`).join("")}</div>
+        <div class="row" style="gap:6px"><button class="small" id="ciexport">${ic("copy")} Copy attendance</button><button class="small ${A.edit ? "primary" : ""}" id="ciedit">${ic("edit")} ${A.edit ? "Done editing" : "Edit roster"}</button></div>
+      </div>
+    </div>
+    ${!teams.length ? `<p class="muted">No teams in this division yet.</p>` : !shown.length ? `<p class="muted">No teams match.</p>` : ""}
+    <div class="stagger">${shown.map(x => `<div class="ci-team ${kindCls(x)}" id="team-${esc(x.t.id)}">
+      <div class="ci-head">${avatar(x.t.name)}<div class="grow" style="min-width:0"><div class="tn">${esc(x.t.name)}</div>${x.kind === "none" && started ? `<div class="sub bad-t">Nobody from this team is here yet</div>` : ""}</div>${pill(x)}
+        ${!A.edit && x.n < x.total ? `<button class="small" data-all="${esc(x.t.id)}">${ic("check")} All</button>` : ""}</div>
+      <div class="ci-list">${x.l.map(p => A.edit ? `<div class="ci-p edit"><span class="nm">${esc(p.name)}</span><button class="small" data-rnp="${esc(p.id)}">${ic("edit")} Rename</button><button class="small danger icon" aria-label="Remove ${esc(p.name)}" data-rmp="${esc(p.id)}">${ic("trash")}</button></div>`
+        : `<button class="ci-p ${p.checkedIn ? "in" : ""}" data-p="${esc(p.id)}" aria-pressed="${!!p.checkedIn}"><span class="ci-box">${ic("check")}</span><span class="nm">${q && p.name.toLowerCase().includes(q) ? `<mark>${esc(p.name)}</mark>` : esc(p.name)}</span><span class="t">${p.checkedIn ? "Here " + timeStr(p.checkedInAt) : "Not here"}</span></button>`).join("")}
+        ${!x.l.length && !A.edit ? `<div class="ci-p"><span class="muted">No participants on the roster. Tap Edit roster to add them.</span></div>` : ""}
+        ${A.edit ? `<form class="ci-add" data-addp="${esc(x.t.id)}"><input placeholder="Add a participant" aria-label="New participant for ${esc(x.t.name)}" autocomplete="off"><button class="primary small">${ic("plus")} Add</button></form>` : ""}
+      </div></div>`).join("")}</div>`;
+  bindDiv(el);
+  const qi = el.querySelector("#ciq");
+  qi.oninput = () => { A.q = qi.value; const pos = qi.selectionStart; adminCheckin(el); const n = el.querySelector("#ciq"); n.focus(); try { n.setSelectionRange(pos, pos); } catch {} };
+  el.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { A.filter = b.dataset.f; adminCheckin(el); });
+  el.querySelectorAll("[data-jump]").forEach(b => b.onclick = () => { A.filter = "all"; A.q = ""; adminCheckin(el); const t = document.getElementById("team-" + b.dataset.jump); t?.scrollIntoView({ behavior: "smooth", block: "center" }); t?.classList.add("flash"); setTimeout(() => t?.classList.remove("flash"), 1600); });
+  el.querySelector("#ciedit").onclick = () => { A.edit = !A.edit; adminCheckin(el); };
+  el.querySelectorAll("[data-p]").forEach(b => b.onclick = async () => {
+    const p = ps.find(x => x.id === b.dataset.p), now = !p.checkedIn;
+    b.classList.toggle("in", now); b.querySelector(".t").textContent = now ? "Here" : "Not here";
+    try {
+      await updateDoc(doc(db, "participants", p.id), now ? { checkedIn: true, checkedInAt: serverTimestamp(), checkedInBy: S.user.email } : { checkedIn: false, checkedInAt: deleteField(), checkedInBy: deleteField() });
+      toast(now ? `${p.name} checked in` : `${p.name} unchecked`);
+    } catch (e) { toast("Couldn't save: " + e.message); renderAdmin(); }
+  });
+  el.querySelectorAll("[data-all]").forEach(b => b.onclick = async () => {
+    const t = S.teams.find(x => x.id === b.dataset.all), left = byTeam.get(t.id).filter(p => !p.checkedIn);
+    if (!left.length) return;
+    if (!await modal({ title: `Check in all of ${t.name}?`, body: `<p>${left.map(p => esc(p.name)).join(", ")}</p>`, ok: `Check in ${left.length}` })) return;
+    const bt = writeBatch(db); left.forEach(p => bt.update(doc(db, "participants", p.id), { checkedIn: true, checkedInAt: serverTimestamp(), checkedInBy: S.user.email })); await bt.commit();
+    toast(`${t.name}: ${left.length} checked in`);
+  });
+  el.querySelectorAll("[data-addp]").forEach(f => f.onsubmit = async e => {
+    e.preventDefault(); const inp = f.querySelector("input"), n = inp.value.trim(); if (!n) return;
+    const t = S.teams.find(x => x.id === f.dataset.addp); inp.value = ""; inp.blur();
+    await addDoc(collection(db, "participants"), { name: n, teamId: t.id, division: t.division, checkedIn: false });
+    toast(`Added ${n} to ${t.name}`);
+  });
+  el.querySelectorAll("[data-rnp]").forEach(b => b.onclick = async () => {
+    const p = ps.find(x => x.id === b.dataset.rnp), v = await promptText("Rename participant", p.name);
+    if (v && v !== p.name) { await updateDoc(doc(db, "participants", p.id), { name: v }); toast("Renamed"); }
+  });
+  el.querySelectorAll("[data-rmp]").forEach(b => b.onclick = async () => {
+    const p = ps.find(x => x.id === b.dataset.rmp);
+    if (await modal({ title: `Remove ${p.name}?`, body: "<p>They'll be taken off this team's roster.</p>", ok: "Remove", danger: true })) { await deleteDoc(doc(db, "participants", p.id)); toast(`Removed ${p.name}`); }
+  });
+  el.querySelector("#ciexport").onclick = async () => {
+    const tName = id => S.teams.find(t => t.id === id)?.name || "";
+    const rows = [["Division","Team","Name","Checked in","Time"], ...ps.slice().sort((a,b) => a.division.localeCompare(b.division) || tName(a.teamId).localeCompare(tName(b.teamId)) || a.name.localeCompare(b.name))
+      .map(p => [DIV[p.division] || p.division, tName(p.teamId), p.name, p.checkedIn ? "Yes" : "No", p.checkedIn ? timeStr(p.checkedInAt) : ""])];
+    const csv = rows.map(r => r.map(c => /[",\n]/.test(c) ? `"${String(c).replace(/"/g, '""')}"` : c).join(",")).join("\n");
+    try { await navigator.clipboard.writeText(csv); toast(`Copied ${ps.length} rows. Paste into Google Sheets`); } catch { toast("Couldn't copy. Allow clipboard access and try again"); }
+  };
 }
 
 function adminJudges(el) {
