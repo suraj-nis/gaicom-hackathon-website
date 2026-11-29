@@ -204,7 +204,8 @@ mark{background:#fff3b0;border-radius:4px;padding:0 2px}
 .seg{display:inline-flex;padding:4px;background:#e9ecf6;border-radius:14px;margin-bottom:14px;gap:4px}
 .seg button{border:0;background:transparent;min-height:38px;border-radius:10px;color:var(--muted);font-size:14px}
 .subtabs{display:flex;width:100%;max-width:520px}.subtabs button{flex:1}
-table.sheet tr.miss td{color:var(--muted)}table.sheet tr.avgrow td{background:#f4f6fd;border-bottom:0}
+table.sheet tr.miss td{color:var(--muted)}table.sheet th:first-child,table.sheet td:first-child{position:sticky;left:0;background:#fff;z-index:1;box-shadow:1px 0 0 var(--line)}table.sheet tr.avgrow td:first-child{background:#f4f6fd}
+@media(max-width:600px){.sheethint{display:block!important}}table.sheet tr.avgrow td{background:#f4f6fd;border-bottom:0}
 .seg button.on{background:#fff;color:var(--ink);box-shadow:0 2px 8px #0d11301a}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(46%,170px),1fr));gap:10px;margin-bottom:14px}
 .stat{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--shadow)}
@@ -870,7 +871,7 @@ function adminBoard(el) {
   const need = teams.length * judges.length;
   let rank = 0;
   const head = `<div class="row" style="justify-content:space-between;align-items:center">${divToggle()}<span class="live" style="margin-bottom:14px"><i></i> Live</span></div>
-    <div class="seg subtabs" role="tablist">${[["rank","Ranking"],["scores","Judge scores"],["awards","Category awards"]].map(([k,l]) => `<button data-sub="${k}" class="${A.sub === k ? "on" : ""}">${l}</button>`).join("")}</div>`;
+    <div class="seg subtabs" role="tablist">${[["rank","Ranking"],["scores","Scores"],["awards","Awards"]].map(([k,l]) => `<button data-sub="${k}" class="${A.sub === k ? "on" : ""}">${l}</button>`).join("")}</div>`;
   const bindSub = () => { bindDiv(el); el.querySelectorAll("[data-sub]").forEach(b => b.onclick = () => { A.sub = b.dataset.sub; renderAdmin(true); }); };
   if (A.sub === "scores") { el.innerHTML = head + boardScores(teams, judges, sc, rows); bindSub(); bindReset(el); return; }
   if (A.sub === "awards") { el.innerHTML = head + boardAwards(rows); bindSub(); return; }
@@ -925,7 +926,7 @@ function boardScores(teams, judges, sc, rows) {
   if (!teams.length) return `<div class="card"><p class="muted">No teams yet. Add them in the Teams tab.</p></div>`;
   if (!rub.length) return `<div class="card"><p class="muted">No rubric yet.</p></div>`;
   const order = [...rows].sort((a, b) => a.t.name.localeCompare(b.t.name));
-  return `<p class="muted" style="margin:0 0 12px">Each judge's score for every criterion, team by team. <b>×</b> resets one judge's score so they can redo it.</p>
+  return `<p class="muted" style="margin:0 0 12px">Each judge's score for every criterion, team by team. <b>×</b> resets one judge's score so they can redo it.<span class="sheethint" style="display:none">Swipe a table sideways to see every criterion.</span></p>
   <div class="stagger">${order.map(r => `<div class="card"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px"><h2 style="margin:0">${avatar(r.t.name)} ${esc(r.t.name)}</h2>
     <span class="pill ${r.mine.length === judges.length && judges.length ? "done" : ""}">${r.mine.length}/${judges.length} judges</span></div>
     <div class="scroll"><table class="sheet"><thead><tr><th>Judge</th>${rub.map(c => `<th class="num">${esc(c.name)}</th>`).join("")}<th class="num">Total</th><th></th></tr></thead><tbody>
