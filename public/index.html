@@ -104,6 +104,7 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 
 const DIV = { MS: "Middle School", HS: "High School" };
+const OWNERS = ["surajnistala2@gmail.com", "gaicomnj@gmail.com"];
 const STEPS = [1,1.5,2,2.5,3,3.5,4,4.5,5];
 const ROSTER_2026 = {
   MS: ["Code Crusaders","CodeStorm 7","Pixel Pioneers","Quantum Cubs","Data Dragons","Circuit Squad"],
@@ -131,7 +132,7 @@ function modal({ title, body, ok = "OK", cancel = "Cancel", danger = false }) {
 }
 
 // ---------- shared live state ----------
-const S = { config: { rubric: [], locked: false }, teams: [], judges: [], scores: [], user: null };
+const S = { config: { rubric: [], locked: false }, teams: [], judges: [], scores: [], admins: [], user: null };
 let unsubs = [];
 function stopAll() { unsubs.forEach(u => u()); unsubs = []; S.judgesLoaded = false; }
 function sub(ref, cb) { unsubs.push(onSnapshot(ref, cb, err => { console.error(err); showError(err); })); }
@@ -407,6 +408,7 @@ function startAdmin() {
   document.getElementById("so").onclick = () => signOut(auth);
   listenCommon(renderAdmin);
   sub(collection(db, "scores"), q => { S.scores = q.docs.map(d => ({ id: d.id, ...d.data() })); renderAdmin(); });
+  sub(collection(db, "admins"), q => { S.admins = q.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => a.email.localeCompare(b.email)); renderAdmin(); });
 }
 function renderAdminDenied() {
   stopAll();
@@ -565,9 +567,31 @@ function adminSettings(el) {
   el.innerHTML = `<div class="card"><h2>Judge links</h2><p class="muted">Send each link in the matching panel's group chat.</p>
     ${["MS","HS"].map(d => `<h3 style="margin-top:12px">${DIV[d]}</h3><div class="copy"><code>${esc(base)}#judge-${d.toLowerCase()}</code><button class="small" data-copy="${esc(base)}#judge-${d.toLowerCase()}">Copy</button></div>`).join("")}
     </div>
+    <div class="card"><h2>Admins</h2><p class="muted">People here get this dashboard when they sign in with Google using that email.</p>
+    ${OWNERS.map(e => `<div class="list-item"><span class="grow">${esc(e)}</span><span class="pill">Owner</span></div>`).join("")}
+    ${(S.admins || []).map(a => `<div class="list-item"><span class="grow">${esc(a.email)}</span><span class="muted">added by ${esc(a.addedBy || "?")}</span>
+      <button class="small danger" data-rma="${esc(a.id)}">Remove</button></div>`).join("")}
+    <form class="row" id="adda" style="margin-top:12px"><input class="grow" id="ae" type="email" placeholder="New admin's Google email" aria-label="Admin email" autocomplete="off"><button class="primary">Add admin</button></form>
+    <div id="amsg"></div></div>
     <div class="card"><h2>Scoring</h2><p class="muted">Close scoring when judging ends. Judges then can't submit anything.</p>
     <div class="row"><span class="pill ${S.config.locked ? "bad" : "done"}">${S.config.locked ? "Closed" : "Open"}</span><button id="lock">${S.config.locked ? "Reopen scoring" : "Close scoring"}</button></div></div>`;
   el.querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "Copied"; } catch { b.textContent = "Select & copy"; } });
+  el.querySelector("#adda").onsubmit = async e => {
+    e.preventDefault();
+    const em = el.querySelector("#ae").value.trim().toLowerCase(), k = emailKey(em);
+    const msg = (t, ok) => el.querySelector("#amsg").innerHTML = `<div class="alert ${ok ? "ok" : "bad"}">${esc(t)}</div>`;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return msg("Enter a valid email.");
+    if (OWNERS.includes(k) || S.admins.some(a => a.id === k)) return msg("That email is already an admin.");
+    el.querySelector("#ae").value = ""; document.activeElement?.blur();
+    try { await setDoc(doc(db, "admins", k), { email: em, emailKey: k, addedBy: S.user.email, at: serverTimestamp() }); }
+    catch (err) { msg("Couldn't add: " + err.message); }
+  };
+  el.querySelectorAll("[data-rma]").forEach(b => b.onclick = async () => {
+    const a = S.admins.find(x => x.id === b.dataset.rma);
+    if (emailKey(S.user.email) === a.id && !await modal({ title: "Remove yourself?", body: "<p>You'll lose access to this dashboard right away.</p>", ok: "Remove me", danger: true })) return;
+    if (emailKey(S.user.email) !== a.id && !await modal({ title: `Remove ${a.email}?`, body: "<p>They'll lose admin access right away.</p>", ok: "Remove", danger: true })) return;
+    await deleteDoc(doc(db, "admins", a.id));
+  });
   el.querySelector("#lock").onclick = () => setDoc(doc(db, "config", "main"), { locked: !S.config.locked }, { merge: true });
 }
 </script>

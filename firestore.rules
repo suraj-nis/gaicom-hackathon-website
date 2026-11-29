@@ -15,7 +15,9 @@ service cloud.firestore {
         ? parts[0].split('[+]')[0].replace('[.]', '') + '@gmail.com'
         : e;
     }
-    function isAdmin() { return verified() && emailKey() in ['surajnistala2@gmail.com', 'gaicomnj@gmail.com']; }
+    // owners are permanent admins; anyone in /admins (added from Links & settings) is also an admin
+    function isOwner() { return verified() && emailKey() in ['surajnistala2@gmail.com', 'gaicomnj@gmail.com']; }
+    function isAdmin() { return isOwner() || (verified() && exists(/databases/$(db)/documents/admins/$(emailKey()))); }
     function judge(jid) { return get(/databases/$(db)/documents/judges/$(jid)).data; }
     function isJudge(jid) { return verified() && judge(jid).emailKey == emailKey(); }
     function scoringOpen() { return get(/databases/$(db)/documents/config/main).data.get('locked', false) == false; }
@@ -34,6 +36,14 @@ service cloud.firestore {
     match /config/{d} { allow read: if signedIn(); allow write: if isAdmin(); }
     match /teams/{d}  { allow read: if signedIn(); allow write: if isAdmin(); }
     match /judges/{d} { allow read: if signedIn(); allow write: if isAdmin(); }
+
+    // extra admins: doc id = normalized email
+    match /admins/{key} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() && request.resource.data.emailKey == key;
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
 
     match /scores/{sid} {
       allow read: if isAdmin() || (verified() && resource.data.emailKey == emailKey());

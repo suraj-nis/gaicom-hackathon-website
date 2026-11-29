@@ -34,7 +34,7 @@ Sign in at `/#admin` with an approved Google account (see [Admins](#admins)).
 | **Rubric** | Add or edit criteria (name, description, weight), or paste/upload a list (`Name \| description \| weight`, one per line). **Publish** pushes it to judges instantly. |
 | **Teams** | Add, rename, remove teams per division. **Load 2026 team names** adds this year's 13 teams. |
 | **Judges** | Add judges with **name + email** to the Middle School or High School panel. |
-| **Links & settings** | Copy the judge links. **Close scoring** when judging ends (nobody can submit or edit after that). |
+| **Links & settings** | Copy the judge links, **add/remove admins**, and **Close scoring** when judging ends (nobody can submit or edit after that). |
 
 > **Heads-up:** each judge's totals are unique, but the **average** across several judges can still tie. The leaderboard flags this in red; break it by discussion, or delete one judge's score so they re-score.
 
@@ -75,6 +75,7 @@ firebase.json       Firebase Hosting + Firestore config
 | `judges/{id}` | `name`, `email`, `emailKey`, `division` |
 | `scores/{judgeId__teamId}` | per-criterion scores, `total`, `totalKey` |
 | `locks/{judgeId__totalKey}` | reserves a total for one team, so no two teams share it |
+| `admins/{emailKey}` | extra admins added from the dashboard |
 
 ### Security rules, in plain English
 - Only admins can change the rubric, teams, judges, or delete scores.
@@ -84,7 +85,8 @@ firebase.json       Firebase Hosting + Firestore config
 - Judges can only read their own scores; only admins see the leaderboard.
 
 ### Admins
-Admin emails are listed in `firestore.rules` (`isAdmin()`). To add one, add the email there and publish the rules (see below). Gmail dots and capitals are ignored.
+- **Owners** (permanent, set in `firestore.rules` → `isOwner()`): `surajnistala2@gmail.com`, `gaicomnj@gmail.com`.
+- **Everyone else:** any admin can add or remove admins in **Links & settings → Admins**. The person signs in with Google using that email and gets the dashboard. Gmail dots and capitals are ignored.
 
 ---
 
@@ -131,7 +133,7 @@ If a limit is ever hit, the site pauses until the next day (midnight Pacific). N
 |---|---|
 | Judge sees "That email isn't on the judge list" | They signed in with a different account. **Not you? Sign out** → sign in with the email next to their name, or fix the email in the Judges tab (remove and re-add). |
 | Judge on the wrong panel | Judges tab → **Move to MS/HS** (only before they've scored). |
-| Admin sees "isn't on the organizer list" | That email isn't in `isAdmin()` in `firestore.rules`. |
+| Admin sees "isn't on the organizer list" | Add their email in **Links & settings → Admins** (they must sign in with Google using exactly that account). |
 | Google sign-in popup doesn't open | Allow popups for the site, or use the email link option. |
 | Sign-in link email didn't arrive | Check spam; it comes from `noreply@gaicom-judging.firebaseapp.com`. |
 | Need to wipe everything after the event | Remove judges (deletes their scores) and teams in the admin tabs, or delete collections in the Firebase console. |
