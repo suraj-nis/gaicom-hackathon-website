@@ -46,7 +46,8 @@ service cloud.firestore {
     }
 
     match /scores/{sid} {
-      allow read: if isAdmin() || (verified() && resource.data.emailKey == emailKey());
+      // judges read their own scores; reading a score that doesn't exist yet (first submit) is allowed too
+      allow read: if isAdmin() || (verified() && (resource == null || resource.data.emailKey == emailKey()));
       allow create: if scoringOpen() && validScore(sid);
       // judges may edit their own score; if the total changes, the old lock must be released
       allow update: if scoringOpen() && validScore(sid)
