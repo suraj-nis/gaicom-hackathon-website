@@ -529,7 +529,7 @@ async function start() {
 const choice = (href, icHtml, title, sub) => `<a class="choice" href="${href}"><span class="ic">${icHtml}</span><span><h3>${title}</h3><p>${sub}</p></span><span class="arrow">${ic("right")}</span></a>`;
 
 function renderHome() {
-  hero("GAICOM Hackathon Judging", "Welcome! Tell us who you are to get started.", true);
+  hero("GAICOM Hackathon 2026", "Welcome! Tell us who you are to get started.", true);
   paint("home", `<div class="choices stagger">
     ${choice("#judge", ic("clip"), "I'm a judge", "Score the teams as they present.")}
     ${choice("#admin", ic("chart"), "I'm an organizer", "Live leaderboard, rubric, teams and judges.")}
