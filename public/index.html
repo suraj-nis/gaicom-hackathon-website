@@ -54,7 +54,7 @@ button.ghost{background:transparent;border-color:transparent;color:var(--muted)}
 button.ghost:hover{color:var(--ink);background:#0d11300a}
 button.small{min-height:36px;padding:4px 12px;font-size:13px;border-radius:10px}
 button.icon{width:40px;padding:0}
-button.block{width:100%}
+button.block,.btn.block{width:100%}
 input,textarea,select{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:11px 13px;background:#fff;color:var(--ink);width:100%;transition:border-color .15s,box-shadow .15s}
 input:focus,textarea:focus{border-color:var(--blue2);box-shadow:0 0 0 4px #2f55ff1a;outline:none}
 textarea{min-height:120px}
@@ -600,7 +600,23 @@ function renderJudge() {
     document.getElementById("so3").onclick = () => signOut(auth);
     return;
   }
-  if (me && me.division !== J.div) { location.replace("#judge-" + me.division.toLowerCase()); return; }
+  if (me && me.division !== J.div) {
+    // signed-in judge opened the other panel: explain instead of silently switching pages
+    const mine = me.division;
+    paint("wrongpanel-" + J.div, `<a class="backlink" href="#judge">${ic("left")} Change panel</a>
+      <div class="card" style="text-align:center;padding:26px 20px">
+        <div style="display:flex;justify-content:center;margin-bottom:12px">${avatar(me.name, "lg")}</div>
+        <h2 style="justify-content:center">This isn't your panel</h2>
+        <p class="muted" style="margin:0 0 4px">You're signed in as <b>${esc(me.name)}</b>, a <b>${esc(DIV[mine])}</b> judge.</p>
+        <p class="muted" style="margin:0">${esc(DIV[J.div])} teams are scored by the ${esc(DIV[J.div])} panel only.</p>
+        <div style="display:flex;flex-direction:column;gap:10px;max-width:360px;margin:16px auto 0">
+          <a class="btn primary block" href="#judge-${mine.toLowerCase()}">${ic("chev")} Go to ${esc(DIV[mine])} judging</a>
+          <button class="block" id="so4">${ic("out")} Not ${esc(me.name.split(" ")[0])}? Sign out</button>
+        </div>
+        <p class="muted" style="margin:14px 0 0">Think you're on the wrong panel? Ask an organizer to move you.</p></div>`, true);
+    document.getElementById("so4").onclick = () => signOut(auth);
+    return;
+  }
   if (!me) return J.pick ? renderSignIn() : renderPickName();
   if (J.view === "score") return renderScoreSheet();
   renderTeamList();
