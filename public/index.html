@@ -146,7 +146,7 @@ textarea{min-height:120px}
 .totalbar button.primary{box-shadow:none;background:#fff;color:var(--blue);border-color:#fff;font-weight:600}
 .totalbar button.primary:disabled{background:#ffffff26;border-color:transparent;color:#ffffff80}
 .totalbar.shake{animation:shake .35s}
-@media(max-width:480px){.totalbar{flex-wrap:wrap}.totalbar button.primary{width:100%}}
+@media(max-width:480px){.totalbar{display:grid;grid-template-columns:auto minmax(0,1fr);row-gap:10px}.totalbar button.primary{grid-column:1/-1;width:100%}}
 /* admin */
 .tabs{display:flex;gap:6px;margin-bottom:16px;overflow-x:auto;padding:4px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
