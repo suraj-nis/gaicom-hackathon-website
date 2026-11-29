@@ -279,7 +279,7 @@ details summary{cursor:pointer}
 .gtitle{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;font-size:13px;color:var(--muted)}
 .gdesc{border-left:3px solid var(--lc);padding:2px 0 2px 10px;color:var(--ink)}
 .gdesc+.gdesc{margin-top:8px}
-.lvall{margin-top:8px;min-height:36px;padding:6px 10px;font-size:13.5px;color:var(--blue);border:0;background:transparent}
+.lvall{margin-top:8px;min-height:36px;padding:6px 10px;font-size:13.5px;color:var(--blue);border:0;background:transparent}.lvall > svg.i:last-child{width:15px;height:15px;transition:transform .2s}.lvall.open > svg.i:last-child{transform:rotate(90deg)}.rubpanel{animation:gflash .25s var(--ease)}.rubpanel .lvlist{margin-top:8px}
 .lvlist{display:flex;flex-direction:column;gap:6px;margin-top:2px}
 .rlv{display:flex;gap:10px;align-items:flex-start;text-align:left;justify-content:flex-start;width:100%;padding:10px 12px;border-radius:12px;border:1px solid transparent;background:var(--lb);font-size:13.5px;line-height:1.4;min-height:0}
 .rlv .n{flex:none;width:24px;height:24px;border-radius:8px;display:grid;place-items:center;background:#fff;color:var(--lc);font-weight:700;font-size:13px}
@@ -798,12 +798,12 @@ function renderScoreSheet() {
       <div class="progress"><span id="progbar" style="width:0"></span></div>
     ${existing ? `<div class="alert info" style="margin-bottom:0">${ic("edit")}<span>You submitted <b>${fmt(existing.total)}</b> for this team. Change any score and press Update.</span></div>` : ""}
     </div>
-    <div class="card"><div class="howto">${ic("info")}<span>Drag the slider, tap a whole number, or use − / + for tenths (e.g. 3.7). The box under each slider shows what that score means.</span></div>${rub.map((c, i) => { const v = J.draft[c.id]; return `<div class="crit ${v != null ? "has" : ""}" data-crit="${esc(c.id)}"><div class="ch"><span class="num">${i + 1}</span><h3 class="grow" style="margin:0">${esc(c.name)}</h3></div>
+    <div class="card"><div class="howto">${ic("info")}<span>Drag the slider, tap a whole number, or use − / + for tenths (e.g. 3.7). Tap <b>Show rubric</b> under any part to see what each score means.</span></div>${rub.map((c, i) => { const v = J.draft[c.id]; return `<div class="crit ${v != null ? "has" : ""}" data-crit="${esc(c.id)}"><div class="ch"><span class="num">${i + 1}</span><h3 class="grow" style="margin:0">${esc(c.name)}</h3></div>
       ${c.q ? `<div class="muted desc">${esc(c.q)}</div>` : ""}
       <div class="dial"><div class="dialtop"><button class="nudge" data-n="-1" aria-label="Lower ${esc(c.name)} by 0.1">−</button><output aria-live="polite">${v != null ? v.toFixed(1) : "–"}</output><button class="nudge" data-n="1" aria-label="Raise ${esc(c.name)} by 0.1">+</button></div>
         <input class="slider" type="range" min="1" max="5" step="0.1" value="${v ?? 3}" aria-label="${esc(c.name)} score" style="--p:${v != null ? ((v - 1) / 4 * 100) : 0}%">
         <div class="quick">${[1,2,3,4,5].map(q => `<button data-q="${q}" class="${v === q ? "on" : ""}">${q}.0</button>`).join("")}</div>
-        ${c.levels ? `<div class="guide" aria-live="polite">${guideHTML(c, v)}</div><button class="lvall" data-all>${ic("list")} <span>See all 5 levels</span></button><div class="lvlist" hidden>${c.levels.map((d, k) => `<button class="rlv l${k + 1}" data-lv="${k + 1}"><span class="n">${k + 1}</span><span><b>${LEVELS[k]}</b><span class="d">${esc(d)}</span></span></button>`).join("")}<p class="muted" style="margin:6px 2px 0;font-size:12.5px">Tap a level to set that score, then fine-tune with − / +.</p></div>` : ""}</div></div>`; }).join("")}
+        ${c.levels ? `<button class="lvall" data-all aria-expanded="false">${ic("list")} <span>Show rubric</span>${ic("chev")}</button><div class="rubpanel" hidden><div class="guide" aria-live="polite">${guideHTML(c, v)}</div><div class="lvlist">${c.levels.map((d, k) => `<button class="rlv l${k + 1}" data-lv="${k + 1}"><span class="n">${k + 1}</span><span><b>${LEVELS[k]}</b><span class="d">${esc(d)}</span></span></button>`).join("")}<p class="muted" style="margin:6px 2px 0;font-size:12.5px">Tap a level to set that score, then fine-tune with − / +.</p></div></div>` : ""}</div></div>`; }).join("")}
     </div>
     <div class="totalbar" id="tbar"><div class="ring"><svg viewBox="0 0 66 66"><circle class="bg" cx="33" cy="33" r="28"/><circle class="fg" id="ringfg" cx="33" cy="33" r="28" stroke-dasharray="175.9" stroke-dashoffset="175.9"/></svg><span class="n" id="tot">0.0</span></div>
     <div class="mid"><div class="lbl" id="totmax"></div><div class="msg" id="tmsg"></div></div><button class="primary" id="submit">${existing ? "Update score" : "Submit score"}</button></div>`, true);
@@ -815,7 +815,7 @@ function renderScoreSheet() {
   };
   $app.querySelectorAll(".crit[data-crit]").forEach(crit => {
     const cid = crit.dataset.crit, out = crit.querySelector("output"), sl = crit.querySelector(".slider");
-    const cdef = rub.find(c => c.id === cid), guide = crit.querySelector(".guide"), list = crit.querySelector(".lvlist"), all = crit.querySelector("[data-all]");
+    const cdef = rub.find(c => c.id === cid), guide = crit.querySelector(".guide"), list = crit.querySelector(".lvlist"), all = crit.querySelector("[data-all]"), panel = crit.querySelector(".rubpanel");
     const markList = v => list && list.querySelectorAll("[data-lv]").forEach(b => b.classList.toggle("on", levelsFor(v).includes(Number(b.dataset.lv))));
     markList(J.draft[cid]);
     const set = (v, bump = true) => {
@@ -824,7 +824,7 @@ function renderScoreSheet() {
       J.draft[cid] = v; crit.classList.add("has");
       out.textContent = v.toFixed(1); sl.value = v; sl.style.setProperty("--p", ((v - 1) / 4 * 100) + "%");
       crit.querySelectorAll("[data-q]").forEach(q => q.classList.toggle("on", Number(q.dataset.q) === v));
-      if (guide) { const was = guide.dataset.lv, now = levelsFor(v).join(","); if (was !== now) { guide.innerHTML = guideHTML(cdef, v); guide.dataset.lv = now; guide.classList.remove("flash"); void guide.offsetWidth; guide.classList.add("flash"); } markList(v); }
+      if (guide) { const was = guide.dataset.lv, now = levelsFor(v).join(","); guide.innerHTML = guideHTML(cdef, v); if (was !== now) { guide.dataset.lv = now; guide.classList.remove("flash"); void guide.offsetWidth; guide.classList.add("flash"); } markList(v); }
       if (changed && bump) { out.classList.remove("bump"); void out.offsetWidth; out.classList.add("bump"); if (navigator.vibrate) try { navigator.vibrate(6); } catch {} }
       updateTotalBar();
     };
@@ -832,7 +832,7 @@ function renderScoreSheet() {
     sl.addEventListener("change", () => set(Number(sl.value)));
     sl.addEventListener("click", () => { if (J.draft[cid] == null) set(Number(sl.value)); });
     crit.querySelectorAll("[data-q]").forEach(q => q.onclick = () => set(Number(q.dataset.q)));
-    if (all) all.onclick = () => { const open = list.hidden; list.hidden = !open; all.classList.toggle("open", open); all.querySelector("span").textContent = open ? "Hide levels" : "See all 5 levels"; };
+    if (all) all.onclick = () => { const open = panel.hidden; panel.hidden = !open; all.classList.toggle("open", open); all.setAttribute("aria-expanded", String(open)); all.querySelector("span").textContent = open ? "Hide rubric" : "Show rubric"; };
     crit.querySelectorAll("[data-lv]").forEach(b => b.onclick = () => set(Number(b.dataset.lv)));
     crit.querySelectorAll("[data-n]").forEach(n => n.onclick = () => set((J.draft[cid] ?? 3) + Number(n.dataset.n) / 10));
   });

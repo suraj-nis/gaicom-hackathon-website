@@ -16,7 +16,7 @@ Direct links if you want to skip the first screens: [organizers](https://gaicom-
 1. Open the link → **I'm a judge** → **Middle School** or **High School**.
 2. Tap their name. Their email is shown next to it. (Name missing? The page links to the other panel.)
 3. Sign in with that email: **Sign in with Google**, or **Email me a sign-in link** for non-Google emails.
-4. Score each criterion from **1.0 to 5.0 with one decimal** (slider, whole-number buttons, or − / + for tenths). Under each slider, the rubric description for that score updates live; **See all 5 levels** lists every level, and tapping one sets that score. Then submit.
+4. Score each criterion from **1.0 to 5.0 with one decimal** (slider, whole-number buttons, or − / + for tenths). **Show rubric** under any part (hidden by default) shows what the current score means, updating live, plus all 5 levels; tapping a level sets that score. Then submit.
    - **Judging rubric** (team list) / **Full rubric** (score sheet) opens the whole rubric on any screen. Organizers have a **Rubric** button on the Leaderboard.
 5. They can **edit** a score later, as long as scoring is still open.
 
