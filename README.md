@@ -1,0 +1,137 @@
+# GAICOM Hackathon Judging
+
+Live scoring for the GAICOM hackathon. Judges score teams on their phones, organizers watch a live leaderboard, and the rules guarantee every judge ranks every team differently, so there's always a clear 1st, 2nd, 3rd.
+
+**Live site:** https://gaicom-judging.web.app
+
+| Who | Link |
+|---|---|
+| Organizers (admin) | https://gaicom-judging.web.app/#admin |
+| Middle school judges | https://gaicom-judging.web.app/#judge-ms |
+| High school judges | https://gaicom-judging.web.app/#judge-hs |
+
+---
+
+## How it works
+
+### Judges
+1. Open their panel's link (sent in the group chat).
+2. Tap their name. Their email is shown next to it.
+3. Sign in with that email: **Sign in with Google**, or **Email me a sign-in link** for non-Google emails.
+4. Score each criterion from **1.0 to 5.0 in half points** and submit.
+5. They can **edit** a score later, as long as scoring is still open.
+
+**No ties:** a judge can't give two teams the same total. If they try, the site blocks it and says which team already has that total. This is enforced by the database rules, not just the page, so it can't be bypassed.
+
+Signed in with the wrong account? **Not you? Sign out** is at the top of the page.
+
+### Organizers
+Sign in at `/#admin` with an approved Google account (see [Admins](#admins)).
+
+| Tab | What it does |
+|---|---|
+| **Leaderboard** | Live ranking per division (average of judges' totals), each judge's score, criterion averages. **×** deletes a score so a judge can redo it. |
+| **Rubric** | Add or edit criteria (name, description, weight), or paste/upload a list (`Name \| description \| weight`, one per line). **Publish** pushes it to judges instantly. |
+| **Teams** | Add, rename, remove teams per division. **Load 2026 team names** adds this year's 13 teams. |
+| **Judges** | Add judges with **name + email** to the Middle School or High School panel. |
+| **Links & settings** | Copy the judge links. **Close scoring** when judging ends (nobody can submit or edit after that). |
+
+> **Heads-up:** each judge's totals are unique, but the **average** across several judges can still tie. The leaderboard flags this in red; break it by discussion, or delete one judge's score so they re-score.
+
+---
+
+## Event-day checklist
+
+- [ ] Rubric published (Rubric tab)
+- [ ] All judges added with the right email and panel (Judges tab)
+- [ ] Judge links posted in each panel's group chat
+- [ ] Ask judges to sign in **before** presentations start
+- [ ] After the last team: **Close scoring** (Links & settings)
+- [ ] Screenshot or note the final leaderboard
+
+---
+
+## Tech
+
+- **Frontend:** one static file, `public/index.html` (vanilla JS, no build step)
+- **Database:** Cloud Firestore with real-time listeners
+- **Auth:** Firebase Auth (Google for admins and judges, email link for non-Google judges; anonymous only to view the name list)
+- **Hosting:** Firebase Hosting
+- **Security:** `firestore.rules` enforces who can do what (below)
+
+```
+public/index.html   the whole app (admin + judge views, routed by #hash)
+firestore.rules     database security rules
+firebase.json       Firebase Hosting + Firestore config
+.firebaserc         project id (gaicom-judging)
+```
+
+### Data model (Firestore)
+
+| Collection | Contents |
+|---|---|
+| `config/main` | `rubric[]`, `locked` (scoring closed) |
+| `teams/{id}` | `name`, `division` (`MS`/`HS`) |
+| `judges/{id}` | `name`, `email`, `emailKey`, `division` |
+| `scores/{judgeId__teamId}` | per-criterion scores, `total`, `totalKey` |
+| `locks/{judgeId__totalKey}` | reserves a total for one team, so no two teams share it |
+
+### Security rules, in plain English
+- Only admins can change the rubric, teams, judges, or delete scores.
+- A judge can only write scores as themselves, only while signed in with the email the admin entered, and only for teams in their own panel.
+- Every score needs a matching "lock" for its total, and a lock can only exist once per judge per total. **That's what makes ties impossible.**
+- Nobody can write once scoring is closed.
+- Judges can only read their own scores; only admins see the leaderboard.
+
+### Admins
+Admin emails are listed in `firestore.rules` (`isAdmin()`). To add one, add the email there and publish the rules (see below). Gmail dots and capitals are ignored.
+
+---
+
+## Deploying
+
+**Site changes** (`public/`): pushing to `main` deploys automatically via GitHub Actions (set up with `firebase init hosting:github`).
+
+**Manual deploy** (site + rules):
+```bash
+npx -y firebase-tools@latest deploy --project gaicom-judging
+```
+
+**Rules only:**
+```bash
+npx -y firebase-tools@latest deploy --only firestore:rules --project gaicom-judging
+```
+(or paste `firestore.rules` into Firebase console → Firestore → Rules → Publish)
+
+---
+
+## About the Firebase API key in `index.html`
+
+GitHub's secret scanner flags the `apiKey` in `public/index.html`. **This is expected and safe.** A Firebase web API key is a public identifier that every Firebase website ships to the browser; it doesn't grant access to data. Access is controlled by `firestore.rules`. The key is also restricted in Google Cloud to only work from `gaicom-judging.web.app` and `gaicom-judging.firebaseapp.com`. You can close the GitHub alert as *"Used in tests / false positive"*.
+
+**Never commit:** service-account JSON files, `.env` files, or anything from `firebase login`. `.gitignore` already blocks the common ones. The GitHub Actions deploy key lives in the repo's **Settings → Secrets**, not in the code.
+
+---
+
+## Costs and limits (free Spark plan)
+
+No credit card and no expiry: the database was created in production mode, so there's no 30-day test-mode cutoff. Daily free limits are far above what one hackathon uses:
+
+- Firestore: 50K reads / 20K writes / 20K deletes per day, 1 GiB stored
+- Hosting: 10 GB stored, ~360 MB/day transfer
+- **Email sign-in links:** Firebase caps how many it sends per day on the free plan. Have judges use **Sign in with Google** whenever their email is a Google account.
+
+If a limit is ever hit, the site pauses until the next day (midnight Pacific). Nothing is charged.
+
+---
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| Judge sees "That email isn't on the judge list" | They signed in with a different account. **Not you? Sign out** → sign in with the email next to their name, or fix the email in the Judges tab (remove and re-add). |
+| Judge on the wrong panel | Judges tab → **Move to MS/HS** (only before they've scored). |
+| Admin sees "isn't on the organizer list" | That email isn't in `isAdmin()` in `firestore.rules`. |
+| Google sign-in popup doesn't open | Allow popups for the site, or use the email link option. |
+| Sign-in link email didn't arrive | Check spam; it comes from `noreply@gaicom-judging.firebaseapp.com`. |
+| Need to wipe everything after the event | Remove judges (deletes their scores) and teams in the admin tabs, or delete collections in the Firebase console. |

@@ -1,0 +1,19 @@
+# Firebase local cache / logs
+.firebase/
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+*.log
+
+# Secrets: never commit these
+.env
+.env.*
+*serviceAccount*.json
+*-firebase-adminsdk-*.json
+credentials.json
+
+# OS / editor junk
+.DS_Store
+node_modules/
+.vscode/
+.idea/
