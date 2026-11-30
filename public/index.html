@@ -270,6 +270,7 @@ details summary{cursor:pointer}
 
 /* rubric: level colors, judge guide, rubric sheet */
 .l1{--lc:#e5484d;--lb:#fde8e9}.l2{--lc:#e08a00;--lb:#fff3df}.l3{--lc:#5d6382;--lb:#f1f3fa}.l4{--lc:#2f55ff;--lb:#e6edff}.l5{--lc:#12a150;--lb:#e3f6ec}
+.small-link{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:13.5px;font-weight:500;color:var(--blue);text-decoration:none}.small-link svg.i{width:15px;height:15px}
 .lvtag{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:12.5px;font-weight:600;color:var(--lc);background:var(--lb);white-space:nowrap}
 .scale{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .guide{margin-top:12px;border-radius:14px;background:#f8f9fd;border:1px solid var(--line);padding:10px 12px;font-size:14px;line-height:1.45}
@@ -642,7 +643,9 @@ function renderDivisionChoice() {
 let J = { div: "MS", view: "teams", teamId: null, draft: {}, msg: "", pick: null, err: "" };
 let stopScores = null;
 const myKey = () => (S.user && !S.user.isAnonymous && S.user.email) ? emailKey(S.user.email) : null;
-const myJudge = () => { const k = myKey(); return k ? S.judges.find(j => j.emailKey === k) : null; };
+// a judge can be on both panels (two judge entries, same email): use the entry for the panel being viewed
+const myJudge = () => { const k = myKey(); if (!k) return null; return S.judges.find(j => j.emailKey === k && j.division === J.div) || S.judges.find(j => j.emailKey === k) || null; };
+const myOtherPanel = () => { const k = myKey(); return k ? S.judges.find(j => j.emailKey === k && j.division !== J.div) : null; };
 // only this judge entry's scores (an email reused after a judge was removed/re-added must not inherit old scores)
 const myScores = () => { const me = myJudge(); return me ? S.scores.filter(s => s.judgeId === me.id) : []; };
 
@@ -752,7 +755,7 @@ function renderTeamList() {
   const allDone = teams.length && nDone === teams.length;
   paint("teams-" + J.div, `
     <div class="card"><div class="hello">${avatar(me.name, "lg")}<div class="grow"><h2>Hi ${esc(me.name.split(" ")[0])}</h2>
-      <div class="muted">${esc(DIV[J.div])} judge · ${esc(S.user.email)}</div></div></div>
+      <div class="muted">${esc(DIV[J.div])} judge · ${esc(S.user.email)}</div>${myOtherPanel() ? `<a class="small-link" href="#judge-${myOtherPanel().division.toLowerCase()}">${ic("swap")} You also judge ${esc(DIV[myOtherPanel().division])}. Switch</a>` : ""}</div></div>
       <button class="rubbtn" id="rub" style="margin-top:14px">${ic("list")} <span class="grow" style="text-align:left"><b>Judging rubric</b><span class="muted" style="display:block;font-size:13px">What a 1 to 5 means for each part</span></span>${ic("chev")}</button>
       <div class="row" style="margin-top:14px;gap:12px"><div class="progress" style="flex:1 1 120px"><span style="width:${teams.length ? Math.round(100 * nDone / teams.length) : 0}%"></span></div><b style="font-size:14px">${nDone} of ${teams.length} scored</b></div></div>
     ${S.config.locked ? `<div class="alert info">${ic("lock")}<span>Scoring is closed. Thanks for judging!</span></div>` : ""}
@@ -1186,7 +1189,7 @@ function adminJudges(el) {
   const judges = S.judges.filter(j => j.division === A.div), teams = S.teams.filter(t => t.division === A.div);
   el.innerHTML = divToggle() + `<div class="card"><h2>${ic("judge")} ${DIV[A.div]} judges <span class="pill dark">${judges.length}</span></h2>
     <p class="muted" style="margin-top:-2px">Judges tap their name and sign in with the email you enter here (Google account, or a sign-in link sent to that email).</p>
-    <div class="stagger">${judges.map(j => { const n = S.scores.filter(s => s.judgeId === j.id).length; return `<div class="list-item">${avatar(j.name)}<span class="grow">${esc(j.name)}<br><span class="muted">${esc(j.email || "no email")}</span></span>
+    <div class="stagger">${judges.map(j => { const n = S.scores.filter(s => s.judgeId === j.id).length, both = S.judges.some(x => x.emailKey === j.emailKey && x.division !== j.division); return `<div class="list-item">${avatar(j.name)}<span class="grow">${esc(j.name)}${both ? ` <span class="pill">Also ${A.div === "MS" ? "HS" : "MS"}</span>` : ""}<br><span class="muted">${esc(j.email || "no email")}</span></span>
       <span class="pill ${teams.length && n === teams.length ? "done" : ""}">${teams.length && n === teams.length ? ic("check") : ""} ${n}/${teams.length} scored</span>
       ${n ? "" : `<button class="small" data-move="${esc(j.id)}">${ic("swap")} Move to ${A.div === "MS" ? "HS" : "MS"}</button>`}
       <button class="small danger icon" aria-label="Remove ${esc(j.name)}" data-rmj="${esc(j.id)}">${ic("trash")}</button></div>`; }).join("") || `<p class="muted">No judges on this panel yet.</p>`}</div>
@@ -1200,13 +1203,14 @@ function adminJudges(el) {
     const msg = t => el.querySelector("#jmsg").innerHTML = `<div class="alert bad">${ic("alert")}<span>${esc(t)}</span></div>`;
     if (!n) return msg("Enter the judge's name.");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return msg("Enter a valid email. The judge must sign in with it.");
-    const k = emailKey(em), dup = S.judges.find(j => j.emailKey === k);
-    if (dup) return msg(`${dup.name} already uses that email.`);
+    const k = emailKey(em), dup = S.judges.find(j => j.emailKey === k && j.division === A.div);
+    if (dup) return msg(`${dup.name} already uses that email on this panel.`);
     el.querySelector("#jn").value = ""; el.querySelector("#je").value = ""; document.activeElement?.blur();
     await addDoc(collection(db, "judges"), { name: n, email: em, emailKey: k, division: A.div });
     toast(`Added ${n}`);
   };
-  el.querySelectorAll("[data-move]").forEach(b => b.onclick = async () => { const j = S.judges.find(x => x.id === b.dataset.move); await updateDoc(doc(db, "judges", j.id), { division: j.division === "MS" ? "HS" : "MS" }); toast(`Moved ${j.name}`); });
+  el.querySelectorAll("[data-move]").forEach(b => b.onclick = async () => { const j = S.judges.find(x => x.id === b.dataset.move), to = j.division === "MS" ? "HS" : "MS";
+    if (S.judges.some(x => x.emailKey === j.emailKey && x.division === to)) return toast(`${j.name} is already on the ${DIV[to]} panel`); await updateDoc(doc(db, "judges", j.id), { division: j.division === "MS" ? "HS" : "MS" }); toast(`Moved ${j.name}`); });
   el.querySelectorAll("[data-rmj]").forEach(b => b.onclick = async () => {
     const j = S.judges.find(x => x.id === b.dataset.rmj), n = S.scores.filter(s => s.judgeId === j.id).length;
     if (!await modal({ title: `Remove ${j.name}?`, body: n ? `<p>Their ${n} scores will also be deleted from the leaderboard.</p>` : "<p>They'll disappear from the name list.</p>", ok: "Remove", danger: true })) return;

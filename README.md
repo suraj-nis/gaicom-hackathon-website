@@ -136,6 +136,7 @@ If a limit is ever hit, the site pauses until the next day (midnight Pacific). N
 |---|---|
 | Judge sees "That email isn't on the judge list" | They signed in with a different account. **Not you? Sign out** → sign in with the email next to their name, or fix the email in the Judges tab (remove and re-add). |
 | Judge on the wrong panel | Judges tab → **Move to MS/HS** (only before they've scored). |
+| Judge on both panels | Add them in **both** divisions with the same email. They sign in once and switch panels from their team list; each panel keeps its own scores and no-tie rule. |
 | Admin sees "isn't on the organizer list" | Add their email in **Links & settings → Admins** (they must sign in with Google using exactly that account). |
 | Google sign-in popup doesn't open | Allow popups for the site, or use the email link option. |
 | Sign-in link email didn't arrive | Check spam; it comes from `noreply@gaicom-judging.firebaseapp.com`. |
