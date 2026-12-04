@@ -670,8 +670,9 @@ async function startJudge(div) {
   listenCommon(renderJudge);
   const k = myKey();
   if (k) {
+    S.myScoresLoaded = false;
     stopScores = onSnapshot(query(collection(db, "scores"), where("emailKey", "==", k)),
-      q => { S.scores = q.docs.map(x => ({ id: x.id, ...x.data() })); renderJudge(); }, e => console.error(e));
+      q => { S.scores = q.docs.map(x => ({ id: x.id, ...x.data() })); S.myScoresLoaded = true; renderJudge(); }, e => console.error(e));
     unsubs.push(() => stopScores?.());
   } else S.scores = [];
 }
@@ -761,6 +762,12 @@ function renderSignIn() {
 
 function renderTeamList() {
   const teams = S.teams.filter(t => t.division === J.div);
+  if (!reopenTried && myJudge() && S.config.rubric.length && S.myScoresLoaded) {
+    reopenTried = true;
+    let o = ""; try { o = sessionStorage.getItem("openSheet") || ""; } catch {}
+    const [jid, tid] = o.split("|");
+    if (jid === myJudge().id && teams.some(t => t.id === tid) && !S.config.locked) return openSheet(tid);
+  }
   const done = new Map(myScores().map(s => [s.teamId, s]));
   const nDone = teams.filter(t => done.has(t.id)).length;
   const rubricReady = S.config.rubric.length > 0;
@@ -776,24 +783,59 @@ function renderTeamList() {
     ${allDone && !S.config.locked ? `<div class="card celebrate"><span class="tro">${ic("trophy")}</span><div><h3>All teams scored. Nice work!</h3><p>You can still edit any score until scoring closes.</p></div></div>` : ""}
     <div class="card"><h2>${ic("users")} Teams</h2>
     ${teams.length ? `<div class="teams stagger">${teams.map(t => { const s = done.get(t.id); return `<button class="team ${s ? "done" : ""}" data-t="${esc(t.id)}" ${!rubricReady || S.config.locked ? "disabled" : ""}>
-      ${avatar(t.name)}<span class="tname">${esc(t.name)}</span>${s ? `<span class="pill done">${ic("check")} ${fmt(s.total)}</span><span class="go" aria-label="Edit">${ic("edit")}</span>` : `<span class="go">Score ${ic("chev")}</span>`}</button>`; }).join("")}</div>`
+      ${avatar(t.name)}<span class="tname">${esc(t.name)}</span>${hasDraft(me.id, t.id) ? `<span class="pill" style="background:#fff4d6;color:#8a5a00">Not ${s ? "updated" : "submitted"}</span>` : ""}${s ? `<span class="pill done">${ic("check")} ${fmt(s.total)}</span><span class="go" aria-label="Edit">${ic("edit")}</span>` : `<span class="go">Score ${ic("chev")}</span>`}</button>`; }).join("")}</div>`
       : `<p class="muted">No teams added yet.</p>`}</div>
     <p class="muted" style="display:flex;gap:8px">${ic("info")}<span>Every team needs a different total from you so they can be ranked. You can edit a score after submitting, as long as it doesn't tie with another team.</span></p>`, true);
   bindSignOut();
   document.getElementById("rub").onclick = showRubric;
-  $app.querySelectorAll("[data-t]").forEach(b => b.onclick = () => {
-    J.view = "score"; J.teamId = b.dataset.t;
-    const s = myScores().find(x => x.teamId === J.teamId);
-    J.draft = s ? { ...(s.scores || {}) } : {};
-    J.notes = s ? { ...(s.comments || {}) } : {};
-    renderJudge();
-  });
+  $app.querySelectorAll("[data-t]").forEach(b => b.onclick = () => openSheet(b.dataset.t));
 }
 
 // optional per-criterion comments: trimmed, empty ones dropped
 const COMMENT_MAX = 500;
 function cleanNotes(n) { const o = {}; S.config.rubric.forEach(c => { const v = String(n?.[c.id] ?? "").trim().slice(0, COMMENT_MAX); if (v) o[c.id] = v; }); return o; }
 function notesChanged(existing) { const a = cleanNotes(J.notes), b = cleanNotes(existing?.comments); return S.config.rubric.some(c => (a[c.id] || "") !== (b[c.id] || "")); }
+
+// unsent work is kept on this phone until it's submitted, so a reload or closed browser doesn't lose it
+const draftKey = (jid, tid) => `gaicomDraft:${jid}:${tid}`;
+function loadDraft(jid, tid) {
+  try {
+    const d = JSON.parse(localStorage.getItem(draftKey(jid, tid)) || "null"); if (!d) return null;
+    const ids = new Set(S.config.rubric.map(c => c.id)), scores = {}, notes = {};
+    Object.entries(d.scores || {}).forEach(([k, v]) => { v = Number(v); if (ids.has(k) && v >= 1 && v <= 5) scores[k] = Math.round(v * 10) / 10; });
+    Object.entries(d.notes || {}).forEach(([k, v]) => { if (ids.has(k) && typeof v === "string") notes[k] = v.slice(0, COMMENT_MAX); });
+    return { scores, notes, at: d.at };
+  } catch { return null; }
+}
+function clearDraft(jid, tid) { try { localStorage.removeItem(draftKey(jid, tid)); } catch {} }
+// differs from what's already submitted (or anything entered, if nothing is submitted yet)?
+function draftDiffers(existing) {
+  const saved = existing?.scores || {};
+  return S.config.rubric.some(c => J.draft[c.id] != null && J.draft[c.id] !== saved[c.id]) || notesChanged(existing);
+}
+function saveDraft() {
+  const me = myJudge(); if (!me || !J.teamId) return;
+  const existing = myScores().find(s => s.teamId === J.teamId);
+  if (!draftDiffers(existing)) return clearDraft(me.id, J.teamId);
+  try { localStorage.setItem(draftKey(me.id, J.teamId), JSON.stringify({ scores: J.draft, notes: J.notes, at: Date.now() })); } catch {}
+}
+function hasDraft(jid, tid) { try { return localStorage.getItem(draftKey(jid, tid)) != null; } catch { return false; } }
+// open a team's score sheet, bringing back any unsent work saved on this phone
+function openSheet(tid) {
+  const me = myJudge(); J.view = "score"; J.teamId = tid;
+  const s = myScores().find(x => x.teamId === tid);
+  J.draft = s ? { ...(s.scores || {}) } : {};
+  J.notes = s ? { ...(s.comments || {}) } : {};
+  J.restored = false;
+  const d = me && loadDraft(me.id, tid);
+  if (d) {
+    J.draft = { ...J.draft, ...d.scores }; J.notes = { ...J.notes, ...d.notes };
+    if (draftDiffers(s)) J.restored = true; else clearDraft(me.id, tid);
+  }
+  try { sessionStorage.setItem("openSheet", `${me?.id}|${tid}`); } catch {}
+  renderJudge();
+}
+let reopenTried = false;
 
 function draftTotal() {
   return S.config.rubric.reduce((a, c) => a + (J.draft[c.id] != null ? J.draft[c.id] : 0), 0);
@@ -820,6 +862,7 @@ function renderScoreSheet() {
     <div class="card"><div class="sheethead">${avatar(team.name, "lg")}<div class="grow"><h2>${esc(team.name)}</h2>
       <div class="muted" id="prog"></div></div></div>
       <div class="progress"><span id="progbar" style="width:0"></span></div>
+    ${J.restored ? `<div class="alert info" style="margin-bottom:${existing ? "10px" : "0"}">${ic("info")}<span class="grow">We brought back changes you hadn't ${existing ? "updated" : "submitted"} yet. Press <b>${existing ? "Update" : "Submit"}</b> to save them.</span><button class="small" id="discardDraft">Discard</button></div>` : ""}
     ${existing ? `<div class="alert info" style="margin-bottom:0">${ic("edit")}<span>You submitted <b>${fmt(existing.total)}</b> for this team. Change any score and press Update.</span></div>` : ""}
     </div>
     <div class="card"><div class="howto">${ic("info")}<span>Drag the slider, tap a whole number, or use − / + for tenths (e.g. 3.7). Tap <b>Show rubric</b> under any part to see what each score means.</span></div>${rub.map((c, i) => { const v = J.draft[c.id]; return `<div class="crit ${v != null ? "has" : ""}" data-crit="${esc(c.id)}"><div class="ch"><span class="num">${i + 1}</span><h3 class="grow" style="margin:0">${esc(c.name)}</h3></div>
@@ -835,8 +878,9 @@ function renderScoreSheet() {
   document.getElementById("rub").onclick = showRubric;
   document.getElementById("back").onclick = async () => {
     const saved = existing?.scores || {}, dirty = rub.some(c => J.draft[c.id] != null && J.draft[c.id] !== saved[c.id]) || notesChanged(existing);
-    if (dirty && !await modal({ title: "Leave without saving?", body: `<p>Your changes for ${esc(team.name)} haven't been ${existing ? "updated" : "submitted"} yet.</p>`, ok: "Leave", cancel: "Keep scoring", danger: true })) return;
-    J.view = "teams"; renderJudge();
+    if (dirty && !await modal({ title: "Leave without saving?", body: `<p>Your changes for ${esc(team.name)} haven't been ${existing ? "updated" : "submitted"} yet. Leaving throws them away.</p>`, ok: "Leave", cancel: "Keep scoring", danger: true })) return;
+    clearDraft(myJudge().id, team.id); try { sessionStorage.removeItem("openSheet"); } catch {}
+    J.view = "teams"; J.restored = false; renderJudge();
   };
   $app.querySelectorAll(".crit[data-crit]").forEach(crit => {
     const cid = crit.dataset.crit, out = crit.querySelector("output"), sl = crit.querySelector(".slider");
@@ -850,6 +894,7 @@ function renderScoreSheet() {
       out.textContent = v.toFixed(1); sl.value = v; sl.style.setProperty("--p", ((v - 1) / 4 * 100) + "%");
       crit.querySelectorAll("[data-q]").forEach(q => q.classList.toggle("on", Number(q.dataset.q) === v));
       if (guide) { const was = guide.dataset.lv, now = levelsFor(v).join(","); guide.innerHTML = guideHTML(cdef, v); if (was !== now) { guide.dataset.lv = now; guide.classList.remove("flash"); void guide.offsetWidth; guide.classList.add("flash"); } markList(v); }
+      saveDraft();
       if (changed && bump) { out.classList.remove("bump"); void out.offsetWidth; out.classList.add("bump"); if (navigator.vibrate) try { navigator.vibrate(6); } catch {} }
       updateTotalBar();
     };
@@ -861,9 +906,11 @@ function renderScoreSheet() {
     crit.querySelectorAll("[data-lv]").forEach(b => b.onclick = () => set(Number(b.dataset.lv)));
     crit.querySelectorAll("[data-n]").forEach(n => n.onclick = () => set((J.draft[cid] ?? 3) + Number(n.dataset.n) / 10));
     const ta = crit.querySelector("[data-cmt]"), cnt = crit.querySelector(".cmtcount");
-    if (ta) ta.addEventListener("input", () => { J.notes[cid] = ta.value; cnt.textContent = `${ta.value.length}/${COMMENT_MAX}`; updateTotalBar(); });
+    if (ta) ta.addEventListener("input", () => { J.notes[cid] = ta.value; saveDraft(); cnt.textContent = `${ta.value.length}/${COMMENT_MAX}`; updateTotalBar(); });
   });
   document.getElementById("submit").onclick = submitScore;
+  const disc = document.getElementById("discardDraft");
+  if (disc) disc.onclick = () => { clearDraft(myJudge().id, team.id); J.restored = false; J.draft = existing ? { ...(existing.scores || {}) } : {}; J.notes = existing ? { ...(existing.comments || {}) } : {}; renderJudge(); toast("Discarded unsent changes"); };
   updateTotalBar(true);
   if (keep) { const ta = document.getElementById(keep.id); if (ta && !ta.disabled) { ta.focus({ preventScroll: true }); try { ta.setSelectionRange(keep.a, keep.b); } catch {} scrollTo(0, keep.y); } }
 }
@@ -922,6 +969,7 @@ async function submitScore() {
       if (!lk.exists()) tx.set(lockRef, { judgeId: me.id, teamId: team.id, totalKey: key });
       if (oldKey && oldKey !== key) tx.delete(doc(db, "locks", `${me.id}__${oldKey}`));
     });
+    clearDraft(me.id, team.id); try { sessionStorage.removeItem("openSheet"); } catch {} J.restored = false;
     J.view = "teams"; renderJudge(); toast(`${existing ? "Updated" : "Submitted"} ${fmt(t)} for ${team.name}`);
   } catch (e) {
     const msg = e.kind ? e.message : (e.code === "permission-denied" ? (S.config.locked ? "Scoring is closed." : "That score was rejected. If it matches one of your other totals, change it. Otherwise ask an organizer.") : e.message);
