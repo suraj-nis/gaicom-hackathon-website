@@ -19,6 +19,7 @@ Direct links if you want to skip the first screens: [organizers](https://gaicom-
 4. Score each criterion from **1.0 to 5.0 with one decimal** (slider, whole-number buttons, or − / + for tenths). **Show rubric** under any part (hidden by default) shows what the current score means, updating live, plus all 5 levels; tapping a level sets that score. Then submit.
    - **Judging rubric** (team list) / **Full rubric** (score sheet) opens the whole rubric on any screen. Organizers have a **Rubric** button on the Leaderboard.
    - Under each criterion there's an optional **Why this score?** box (up to 500 characters) for the judge's reasoning. It's saved with the score.
+   - Unsent scores and comments are saved **on the judge's phone** as they work. If the page reloads or the browser closes before they press Submit, reopening the site brings them back to that team with their work restored (a banner offers **Discard**). Teams with unsent work show **Not submitted** in the team list. Submitting, or leaving with **Leave**, clears it.
 5. They can **edit** a score later, as long as scoring is still open. Comments can be edited the same way.
 
 **No ties:** a judge can't give two teams the same total. If they try, the site blocks it and says which team already has that total. This is enforced by the database rules, not just the page, so it can't be bypassed.
