@@ -18,7 +18,8 @@ Direct links if you want to skip the first screens: [organizers](https://gaicom-
 3. Sign in with that email: **Sign in with Google**, or **Email me a sign-in link** for non-Google emails.
 4. Score each criterion from **1.0 to 5.0 with one decimal** (slider, whole-number buttons, or − / + for tenths). **Show rubric** under any part (hidden by default) shows what the current score means, updating live, plus all 5 levels; tapping a level sets that score. Then submit.
    - **Judging rubric** (team list) / **Full rubric** (score sheet) opens the whole rubric on any screen. Organizers have a **Rubric** button on the Leaderboard.
-5. They can **edit** a score later, as long as scoring is still open.
+   - Under each criterion there's an optional **Why this score?** box (up to 500 characters) for the judge's reasoning. It's saved with the score.
+5. They can **edit** a score later, as long as scoring is still open. Comments can be edited the same way.
 
 **No ties:** a judge can't give two teams the same total. If they try, the site blocks it and says which team already has that total. This is enforced by the database rules, not just the page, so it can't be bypassed.
 
@@ -30,7 +31,7 @@ Open the link → **I'm an organizer**, then sign in with an approved Google acc
 | Tab | What it does |
 |---|---|
 | **Check-in** | Front-desk check-in, team by team with each participant. Tap a name to check them in (tap again to undo), **All** checks in a whole team. Teams with nobody here turn red and are listed at the top once check-in starts. Search, filters (Nobody here / Partial / Full), **Edit roster** to add/rename/remove participants, and **Download attendance** (CSV file; opens in Google Sheets or Excel, e.g. for awards). |
-| **Leaderboard** | Three sub-tabs per division. **Ranking**: live ranking (average of judges' totals), each judge's total, and a **Still scoring** list; when scoring is closed, a **Final results** card shows the top 3 with the members who checked in. **Scores**: every judge's score for every criterion, team by team, with averages. **Awards**: the top 3 teams in each rubric criterion (for prizes like "Most creative"), with ties flagged. **×** deletes a score so a judge can redo it. |
+| **Leaderboard** | Three sub-tabs per division. **Ranking**: live ranking (average of judges' totals), each judge's total, and a **Still scoring** list; when scoring is closed, a **Final results** card shows the top 3 with the members who checked in. **Scores**: every judge's score for every criterion, team by team, with averages, plus a **Judges' comments** section under each team showing each judge's written reasons. **Awards**: the top 3 teams in each rubric criterion (for prizes like "Most creative"), with ties flagged. **×** deletes a score so a judge can redo it. |
 | **Teams** | Add, rename, remove teams per division. **Load 2026 team names** adds this year's 13 teams. |
 | **Judges** | Add judges with **name + email** to the Middle School or High School panel. |
 | **Links & settings** | Copy the site link, **add/remove admins**, and **Close scoring** when judging ends (nobody can submit or edit after that). |
@@ -75,7 +76,7 @@ firebase.json       Firebase Hosting + Firestore config
 | `config/main` | `locked` (scoring closed). The rubric itself is in the code (`RUBRIC` in `public/index.html`), not the database. |
 | `teams/{id}` | `name`, `division` (`MS`/`HS`) |
 | `judges/{id}` | `name`, `email`, `emailKey`, `division` |
-| `scores/{judgeId__teamId}` | per-criterion scores, `total`, `totalKey` |
+| `scores/{judgeId__teamId}` | per-criterion `scores`, optional per-criterion `comments`, `total`, `totalKey` |
 | `locks/{judgeId__totalKey}` | reserves a total for one team, so no two teams share it |
 | `admins/{emailKey}` | extra admins added from the dashboard |
 | `participants/{id}` | student name, team, check-in status/time (organizers only; names are never in the code) |

@@ -157,6 +157,14 @@ mark{background:#fff3b0;border-radius:4px;padding:0 2px}
 .crit .num{flex:none;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:#eef0f8;color:var(--muted);font-size:13px;font-weight:600;transition:background .2s,color .2s}
 .crit.has .num{background:var(--blue);color:#fff}
 .crit .desc{margin:2px 0 0 38px}
+.crit .cmtwrap{margin-top:10px}
+.crit .cmtwrap label{display:block;font-size:13.5px;font-weight:600;color:var(--muted);margin:0 2px 6px}
+.crit textarea.cmt{min-height:64px;resize:vertical;font-size:15px}
+.crit .cmtcount{text-align:right;font-size:12px;color:var(--muted);margin:3px 2px 0}
+.cmts{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.cmts li{background:#f6f7fb;border:1px solid var(--line);border-radius:12px;padding:9px 12px;font-size:14.5px}
+.cmts li .who{font-size:12.5px;color:var(--muted);margin-bottom:2px}
+.cmts li .txt{white-space:pre-wrap;overflow-wrap:anywhere}
 .dial{margin-top:12px;padding:12px 14px 14px;border-radius:18px;background:linear-gradient(180deg,#f7f8fe,#fff);border:1px solid var(--line);transition:border-color .2s,box-shadow .2s}
 .crit.has .dial{border-color:#d4dcff;box-shadow:0 6px 18px #2f55ff12}
 .dialtop{display:flex;align-items:center;justify-content:center;gap:14px}
@@ -640,7 +648,7 @@ function renderDivisionChoice() {
 // =====================================================================
 // JUDGE SIDE
 // =====================================================================
-let J = { div: "MS", view: "teams", teamId: null, draft: {}, msg: "", pick: null, err: "" };
+let J = { div: "MS", view: "teams", teamId: null, draft: {}, notes: {}, msg: "", pick: null, err: "" };
 let stopScores = null;
 const myKey = () => (S.user && !S.user.isAnonymous && S.user.email) ? emailKey(S.user.email) : null;
 // a judge can be on both panels (two judge entries, same email): use the entry for the panel being viewed
@@ -650,7 +658,7 @@ const myOtherPanel = () => { const k = myKey(); return k ? S.judges.find(j => j.
 const myScores = () => { const me = myJudge(); return me ? S.scores.filter(s => s.judgeId === me.id) : []; };
 
 async function startJudge(div) {
-  J = { div, view: "teams", teamId: null, draft: {}, msg: "", pick: null, err: "" };
+  J = { div, view: "teams", teamId: null, draft: {}, notes: {}, msg: "", pick: null, err: "" };
   hero(`${DIV[div]} judging`, "Tap your name, sign in with your email, then score each team.");
   if (!S.user) { paint("connecting", loading("Connecting…"), true); try { await signInAnonymously(auth); } catch (e) { paint("err", `<div class="alert bad">${ic("alert")}<span>Couldn't connect: ${esc(e.message)}</span></div>`, true); } return; }
   try { const e = sessionStorage.getItem("signinErr"); if (e) { J.err = e; J.pick = sessionStorage.getItem("pendingJudge") || null; sessionStorage.removeItem("signinErr"); } } catch {}
@@ -772,9 +780,15 @@ function renderTeamList() {
     J.view = "score"; J.teamId = b.dataset.t;
     const s = myScores().find(x => x.teamId === J.teamId);
     J.draft = s ? { ...(s.scores || {}) } : {};
+    J.notes = s ? { ...(s.comments || {}) } : {};
     renderJudge();
   });
 }
+
+// optional per-criterion comments: trimmed, empty ones dropped
+const COMMENT_MAX = 500;
+function cleanNotes(n) { const o = {}; S.config.rubric.forEach(c => { const v = String(n?.[c.id] ?? "").trim().slice(0, COMMENT_MAX); if (v) o[c.id] = v; }); return o; }
+function notesChanged(existing) { const a = cleanNotes(J.notes), b = cleanNotes(existing?.comments); return S.config.rubric.some(c => (a[c.id] || "") !== (b[c.id] || "")); }
 
 function draftTotal() {
   return S.config.rubric.reduce((a, c) => a + (J.draft[c.id] != null ? J.draft[c.id] : 0), 0);
@@ -795,6 +809,8 @@ function renderScoreSheet() {
   if (!team) { J.view = "teams"; return renderTeamList(); }
   const existing = myScores().find(s => s.teamId === team.id);
   const rub = S.config.rubric;
+  // live updates repaint the sheet; keep the judge's place if they're typing a comment
+  const fa = document.activeElement, keep = fa?.dataset?.cmt != null ? { id: fa.id, a: fa.selectionStart, b: fa.selectionEnd, y: scrollY } : null;
   paint("sheet-" + team.id, `<div class="row" style="justify-content:space-between;align-items:center"><button class="backlink" id="back">${ic("left")} All teams</button><button class="small" id="rub" style="margin-bottom:12px">${ic("list")} Full rubric</button></div>
     <div class="card"><div class="sheethead">${avatar(team.name, "lg")}<div class="grow"><h2>${esc(team.name)}</h2>
       <div class="muted" id="prog"></div></div></div>
@@ -806,13 +822,14 @@ function renderScoreSheet() {
       <div class="dial"><div class="dialtop"><button class="nudge" data-n="-1" aria-label="Lower ${esc(c.name)} by 0.1">−</button><output aria-live="polite">${v != null ? v.toFixed(1) : "–"}</output><button class="nudge" data-n="1" aria-label="Raise ${esc(c.name)} by 0.1">+</button></div>
         <input class="slider" type="range" min="1" max="5" step="0.1" value="${v ?? 3}" aria-label="${esc(c.name)} score" style="--p:${v != null ? ((v - 1) / 4 * 100) : 0}%">
         <div class="quick">${[1,2,3,4,5].map(q => `<button data-q="${q}" class="${v === q ? "on" : ""}">${q}.0</button>`).join("")}</div>
-        ${c.levels ? `<button class="lvall" data-all aria-expanded="false">${ic("list")} <span>Show rubric</span>${ic("chev")}</button><div class="rubpanel" hidden><div class="guide" aria-live="polite">${guideHTML(c, v)}</div><div class="lvlist">${c.levels.map((d, k) => `<button class="rlv l${k + 1}" data-lv="${k + 1}"><span class="n">${k + 1}</span><span><b>${LEVELS[k]}</b><span class="d">${esc(d)}</span></span></button>`).join("")}<p class="muted" style="margin:6px 2px 0;font-size:12.5px">Tap a level to set that score, then fine-tune with − / +.</p></div></div>` : ""}</div></div>`; }).join("")}
+        ${c.levels ? `<button class="lvall" data-all aria-expanded="false">${ic("list")} <span>Show rubric</span>${ic("chev")}</button><div class="rubpanel" hidden><div class="guide" aria-live="polite">${guideHTML(c, v)}</div><div class="lvlist">${c.levels.map((d, k) => `<button class="rlv l${k + 1}" data-lv="${k + 1}"><span class="n">${k + 1}</span><span><b>${LEVELS[k]}</b><span class="d">${esc(d)}</span></span></button>`).join("")}<p class="muted" style="margin:6px 2px 0;font-size:12.5px">Tap a level to set that score, then fine-tune with − / +.</p></div></div>` : ""}</div>
+      <div class="cmtwrap"><label for="cmt-${esc(c.id)}">Why this score? <span style="font-weight:400">(optional)</span></label><textarea class="cmt" id="cmt-${esc(c.id)}" data-cmt="${esc(c.id)}" maxlength="${COMMENT_MAX}" rows="2" placeholder="What stood out, or what held this part back"${S.config.locked ? " disabled" : ""}>${esc(J.notes[c.id] || "")}</textarea><div class="cmtcount" aria-hidden="true">${(J.notes[c.id] || "").length}/${COMMENT_MAX}</div></div></div>`; }).join("")}
     </div>
     <div class="totalbar" id="tbar"><div class="ring"><svg viewBox="0 0 66 66"><circle class="bg" cx="33" cy="33" r="28"/><circle class="fg" id="ringfg" cx="33" cy="33" r="28" stroke-dasharray="175.9" stroke-dashoffset="175.9"/></svg><span class="n" id="tot">0.0</span></div>
     <div class="mid"><div class="lbl" id="totmax"></div><div class="msg" id="tmsg"></div></div><button class="primary" id="submit">${existing ? "Update score" : "Submit score"}</button></div>`, true);
   document.getElementById("rub").onclick = showRubric;
   document.getElementById("back").onclick = async () => {
-    const saved = existing?.scores || {}, dirty = rub.some(c => J.draft[c.id] != null && J.draft[c.id] !== saved[c.id]);
+    const saved = existing?.scores || {}, dirty = rub.some(c => J.draft[c.id] != null && J.draft[c.id] !== saved[c.id]) || notesChanged(existing);
     if (dirty && !await modal({ title: "Leave without saving?", body: `<p>Your changes for ${esc(team.name)} haven't been ${existing ? "updated" : "submitted"} yet.</p>`, ok: "Leave", cancel: "Keep scoring", danger: true })) return;
     J.view = "teams"; renderJudge();
   };
@@ -838,9 +855,12 @@ function renderScoreSheet() {
     if (all) all.onclick = () => { const open = panel.hidden; panel.hidden = !open; all.classList.toggle("open", open); all.setAttribute("aria-expanded", String(open)); all.querySelector("span").textContent = open ? "Hide rubric" : "Show rubric"; };
     crit.querySelectorAll("[data-lv]").forEach(b => b.onclick = () => set(Number(b.dataset.lv)));
     crit.querySelectorAll("[data-n]").forEach(n => n.onclick = () => set((J.draft[cid] ?? 3) + Number(n.dataset.n) / 10));
+    const ta = crit.querySelector("[data-cmt]"), cnt = crit.querySelector(".cmtcount");
+    if (ta) ta.addEventListener("input", () => { J.notes[cid] = ta.value; cnt.textContent = `${ta.value.length}/${COMMENT_MAX}`; updateTotalBar(); });
   });
   document.getElementById("submit").onclick = submitScore;
   updateTotalBar(true);
+  if (keep) { const ta = document.getElementById(keep.id); if (ta && !ta.disabled) { ta.focus({ preventScroll: true }); try { ta.setSelectionRange(keep.a, keep.b); } catch {} scrollTo(0, keep.y); } }
 }
 
 let shownTotal = 0;
@@ -860,7 +880,7 @@ function updateTotalBar(first = false) {
   const missing = rub.filter(c => J.draft[c.id] == null).length;
   const tie = missing ? null : tieWith(t);
   const existing = myScores().find(s => s.teamId === J.teamId);
-  const same = existing && !missing && existing.totalKey === totalKey(t) && rub.every(c => existing.scores?.[c.id] === J.draft[c.id]);
+  const same = existing && !missing && existing.totalKey === totalKey(t) && rub.every(c => existing.scores?.[c.id] === J.draft[c.id]) && !notesChanged(existing);
   const totEl = document.getElementById("tot");
   if (first) { shownTotal = t; totEl.textContent = fmt(t); } else animateNumber(totEl, t);
   document.getElementById("totmax").textContent = `Total out of ${fmt(max)}`;
@@ -880,7 +900,8 @@ function updateTotalBar(first = false) {
 async function submitScore() {
   const team = S.teams.find(t => t.id === J.teamId), me = myJudge(), t = draftTotal(), key = totalKey(t);
   const existing = myScores().find(s => s.teamId === team.id);
-  const breakdown = S.config.rubric.map(c => `<tr><td>${esc(c.name)}</td><td class="num">${J.draft[c.id].toFixed(1)}</td></tr>`).join("") + `<tr><td><b>Total</b></td><td class="num"><b>${fmt(t)}</b></td></tr>`;
+  const notes = cleanNotes(J.notes), nNotes = Object.keys(notes).length;
+  const breakdown = S.config.rubric.map(c => `<tr><td>${esc(c.name)}${notes[c.id] ? `<div class="muted" style="font-size:12.5px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(notes[c.id])}</div>` : ""}</td><td class="num">${J.draft[c.id].toFixed(1)}</td></tr>`).join("") + `<tr><td><b>Total</b></td><td class="num"><b>${fmt(t)}</b></td></tr>`;
   if (!await modal({ title: `${existing ? "Update" : "Submit"} ${fmt(t)} for ${team.name}?`, body: `<table>${breakdown}</table>`, ok: existing ? "Update score" : "Submit score" })) return;
   const btn = document.getElementById("submit"); if (btn) { btn.disabled = true; btn.innerHTML = `<span class="spin"></span>`; }
   try {
@@ -892,7 +913,7 @@ async function submitScore() {
         throw Object.assign(new Error(`Tie: you already gave ${other} a total of ${fmt(t)}. Change at least one score so every team gets a different total.`), { kind: "tie" });
       }
       const oldKey = sc.exists() ? sc.data().totalKey : null;
-      tx.set(scoreRef, { judgeId: me.id, judgeName: me.name, emailKey: me.emailKey, teamId: team.id, division: J.div, scores: { ...J.draft }, total: t, totalKey: key, at: serverTimestamp() });
+      tx.set(scoreRef, { judgeId: me.id, judgeName: me.name, emailKey: me.emailKey, teamId: team.id, division: J.div, scores: { ...J.draft }, comments: notes, total: t, totalKey: key, at: serverTimestamp() });
       if (!lk.exists()) tx.set(lockRef, { judgeId: me.id, teamId: team.id, totalKey: key });
       if (oldKey && oldKey !== key) tx.delete(doc(db, "locks", `${me.id}__${oldKey}`));
     });
@@ -1035,7 +1056,15 @@ function boardScores(teams, judges, sc, rows) {
       return s ? `<tr><td>${esc(j.name)}</td>${rub.map(c => `<td class="num">${s.scores?.[c.id] != null ? Number(s.scores[c.id]).toFixed(1) : "–"}</td>`).join("")}<td class="num"><b>${fmt(s.total)}</b></td><td class="num"><button class="small icon" title="Reset this score" aria-label="Reset ${esc(j.name)}'s score" data-del="${esc(s.id)}">${ic("x")}</button></td></tr>`
         : `<tr class="miss"><td>${esc(j.name)}</td>${rub.map(() => `<td class="num muted">–</td>`).join("")}<td class="num muted">not yet</td><td></td></tr>`; }).join("") || `<tr><td colspan="${rub.length + 3}" class="muted">No judges on this panel.</td></tr>`}
     ${r.mine.length ? `<tr class="avgrow"><td><b>Average</b></td>${rub.map(c => `<td class="num"><b>${fmt(critAvg(r.mine, c.id))}</b></td>`).join("")}<td class="num"><b>${fmt(r.avg)}</b></td><td></td></tr>` : ""}
-    </tbody></table></div></div>`).join("")}</div>`;
+    </tbody></table></div>${teamComments(r.mine, judges)}</div>`).join("")}</div>`;
+}
+
+// judges' written reasons, shown under each team's score table
+function teamComments(mine, judges) {
+  const rub = S.config.rubric, items = [];
+  judges.forEach(j => { const s = mine.find(x => x.judgeId === j.id); if (!s?.comments) return;
+    rub.forEach(c => { const v = s.comments[c.id]; if (v) items.push(`<li><div class="who"><b>${esc(j.name)}</b> · ${esc(c.name)} · ${s.scores?.[c.id] != null ? Number(s.scores[c.id]).toFixed(1) : "–"}</div><div class="txt">${esc(v)}</div></li>`); }); });
+  return items.length ? `<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Judges' comments (${items.length})</summary><ul class="cmts">${items.join("")}</ul></details>` : "";
 }
 
 // best team in each rubric criterion (for category prizes like "Most creative")
