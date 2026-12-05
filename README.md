@@ -48,12 +48,18 @@ Open the link → **I'm an organizer**, then sign in with an approved Google acc
 - [ ] All judges added with the right email and panel (Judges tab)
 - [ ] The link posted in the judges' group chat
 - [ ] Ask judges to sign in **before** presentations start
+- [ ] Google Sheet backup is on (open it and check **Last synced** is recent)
 - [ ] Remove judges who won't be scoring (they make the leaderboard look unfinished)
 - [ ] No-show teams: remove them in Teams before judging starts
 - [ ] After the last team: check **Still scoring** is empty, then **Close scoring** (Links & settings)
+- [ ] **GAICOM backup → Sync now** in the Sheet, and check it matches the site
 - [ ] Read winners and present members from **Final results**; Download attendance for certificates
 
 ---
+
+## Backup: live Google Sheet
+
+A Google Apps Script copies every score, comment and edit into a Google Sheet every 5 minutes (Rankings, Scores, and a History log that keeps old versions), so there's a second copy if the site goes down. One-time setup: [`sheets-backup/README.md`](sheets-backup/README.md). Sync it again with **GAICOM backup → Sync now** before announcing winners.
 
 ## Tech
 
