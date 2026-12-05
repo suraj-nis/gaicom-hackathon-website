@@ -23,6 +23,9 @@ const RUBRIC = [
   { id: 'presentation', name: 'Presentation & Demo' },
 ];
 const DIV = { MS: 'Middle School', HS: 'High School' };
+// the judge's comment on a team (plus any older per-part comments) as one text
+const commentText_ = s => [s.comments.overall || '', ...RUBRIC.filter(c => s.comments[c.id]).map(c => `${c.name}: ${s.comments[c.id]}`)]
+  .filter(Boolean).join('\n');
 
 /** Run once: makes the tabs, does a first sync, and starts the timer. */
 function setup() {
@@ -130,13 +133,13 @@ const when_ = iso => (iso ? Utilities.formatDate(new Date(iso), TZ, 'MMM d, h:mm
 function writeScores_(ss, scores, now) {
   const sh = sheet_(ss, 'Scores');
   const head = ['Division', 'Team', 'Judge', 'Judge email', ...RUBRIC.map(c => c.name), 'Total',
-    ...RUBRIC.map(c => `Comment: ${c.name}`), 'Last submitted / edited'];
+    'Comments', 'Last submitted / edited'];
   const rows = scores
     .slice()
     .sort((a, b) => a.division.localeCompare(b.division) || a.team.localeCompare(b.team) || a.judge.localeCompare(b.judge))
     .map(s => [DIV[s.division] || s.division, s.team, s.judge, s.email,
       ...RUBRIC.map(c => (s.scores[c.id] != null ? s.scores[c.id] : '')), round_(s.total),
-      ...RUBRIC.map(c => s.comments[c.id] || ''), when_(s.at)]);
+      commentText_(s), when_(s.at)]);
   sh.clearContents();
   sh.getRange(1, 1).setValue(`Every judge's score for every team. Last synced ${when_(now.toISOString())}. Don't edit: the next sync overwrites this tab.`);
   sh.getRange(2, 1, 1, head.length).setValues([head]).setFontWeight('bold');
@@ -185,7 +188,7 @@ function logHistory_(ss, scores, now) {
   const stamp = when_(now.toISOString());
   const line = (what, s, prev) => [stamp, what, DIV[s.division] || s.division, s.team, s.judge,
     ...RUBRIC.map(c => (s.scores[c.id] != null ? s.scores[c.id] : '')), round_(s.total), prev == null ? '' : prev,
-    RUBRIC.filter(c => s.comments[c.id]).map(c => `${c.name}: ${s.comments[c.id]}`).join('\n')];
+    commentText_(s)];
   scores.forEach(s => {
     next[s.id] = { at: s.at, total: s.total, division: s.division, team: s.team, judge: s.judge };
     if (!seen) lines.push(line('Backed up (first sync)', s));

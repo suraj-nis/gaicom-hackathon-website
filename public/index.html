@@ -157,6 +157,9 @@ mark{background:#fff3b0;border-radius:4px;padding:0 2px}
 .crit .num{flex:none;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:#eef0f8;color:var(--muted);font-size:13px;font-weight:600;transition:background .2s,color .2s}
 .crit.has .num{background:var(--blue);color:#fff}
 .crit .desc{margin:2px 0 0 38px}
+.cmtcard textarea.cmt{min-height:150px;resize:vertical;font-size:16px;line-height:1.45;width:100%}
+.cmtcard .cmtcount{text-align:right;font-size:12px;color:var(--muted);margin:3px 2px 0}
+@media(max-width:700px){body.typing .totalbar{display:none}}
 .crit .cmtwrap{margin-top:10px}
 .crit .cmtwrap label{display:block;font-size:13.5px;font-weight:600;color:var(--muted);margin:0 2px 6px}
 .crit textarea.cmt{min-height:64px;resize:vertical;font-size:15px}
@@ -762,6 +765,7 @@ function renderSignIn() {
 }
 
 function renderTeamList() {
+  document.body.classList.remove("typing");
   const teams = S.teams.filter(t => t.division === J.div);
   if (!reopenTried && myJudge() && S.config.rubric.length && S.myScoresLoaded) {
     reopenTried = true;
@@ -792,19 +796,27 @@ function renderTeamList() {
   $app.querySelectorAll("[data-t]").forEach(b => b.onclick = () => openSheet(b.dataset.t));
 }
 
-// optional per-criterion comments: trimmed, empty ones dropped
-const COMMENT_MAX = 500;
-function cleanNotes(n) { const o = {}; S.config.rubric.forEach(c => { const v = String(n?.[c.id] ?? "").trim().slice(0, COMMENT_MAX); if (v) o[c.id] = v; }); return o; }
-function notesChanged(existing) { const a = cleanNotes(J.notes), b = cleanNotes(existing?.comments); return S.config.rubric.some(c => (a[c.id] || "") !== (b[c.id] || "")); }
+// one optional comment per team, saved as comments.overall (older per-part comments are kept and still shown to organizers)
+const COMMENT_MAX = 1000;
+const cmtKeys = () => ["overall", ...S.config.rubric.map(c => c.id)];
+function cleanNotes(n) { const o = {}; cmtKeys().forEach(k => { const v = String(n?.[k] ?? "").trim().slice(0, COMMENT_MAX); if (v) o[k] = v; }); return o; }
+function notesChanged(existing) { const a = cleanNotes(J.notes), b = cleanNotes(existing?.comments); return cmtKeys().some(k => (a[k] || "") !== (b[k] || "")); }
+// a judge's comments on one team as display items: the overall comment first, then any older per-part ones
+function commentItems(s) {
+  const c = s?.comments || {}, out = [];
+  if (String(c.overall ?? "").trim()) out.push({ label: "", text: c.overall });
+  S.config.rubric.forEach(r => { if (String(c[r.id] ?? "").trim()) out.push({ label: `${r.name} · ${s.scores?.[r.id] != null ? Number(s.scores[r.id]).toFixed(1) : "–"}`, text: c[r.id] }); });
+  return out;
+}
 
 // unsent work is kept on this phone until it's submitted, so a reload or closed browser doesn't lose it
 const draftKey = (jid, tid) => `gaicomDraft:${jid}:${tid}`;
 function loadDraft(jid, tid) {
   try {
     const d = JSON.parse(localStorage.getItem(draftKey(jid, tid)) || "null"); if (!d) return null;
-    const ids = new Set(S.config.rubric.map(c => c.id)), scores = {}, notes = {};
+    const ids = new Set(S.config.rubric.map(c => c.id)), nids = new Set(cmtKeys()), scores = {}, notes = {};
     Object.entries(d.scores || {}).forEach(([k, v]) => { v = Number(v); if (ids.has(k) && v >= 1 && v <= 5) scores[k] = Math.round(v * 10) / 10; });
-    Object.entries(d.notes || {}).forEach(([k, v]) => { if (ids.has(k) && typeof v === "string") notes[k] = v.slice(0, COMMENT_MAX); });
+    Object.entries(d.notes || {}).forEach(([k, v]) => { if (nids.has(k) && typeof v === "string") notes[k] = v.slice(0, COMMENT_MAX); });
     return { scores, notes, at: d.at };
   } catch { return null; }
 }
@@ -858,6 +870,7 @@ function renderScoreSheet() {
   const existing = myScores().find(s => s.teamId === team.id);
   const rub = S.config.rubric;
   // live updates repaint the sheet; keep the judge's place if they're typing a comment
+  document.body.classList.remove("typing");
   const fa = document.activeElement, keep = fa?.dataset?.cmt != null ? { id: fa.id, a: fa.selectionStart, b: fa.selectionEnd, y: scrollY } : null;
   paint("sheet-" + team.id, `<div class="row" style="justify-content:space-between;align-items:center"><button class="backlink" id="back">${ic("left")} All teams</button><button class="small" id="rub" style="margin-bottom:12px">${ic("list")} Full rubric</button></div>
     <div class="card"><div class="sheethead">${avatar(team.name, "lg")}<div class="grow"><h2>${esc(team.name)}</h2>
@@ -871,9 +884,12 @@ function renderScoreSheet() {
       <div class="dial"><div class="dialtop"><button class="nudge" data-n="-1" aria-label="Lower ${esc(c.name)} by 0.1">−</button><output aria-live="polite">${v != null ? v.toFixed(1) : "–"}</output><button class="nudge" data-n="1" aria-label="Raise ${esc(c.name)} by 0.1">+</button></div>
         <input class="slider" type="range" min="1" max="5" step="0.1" value="${v ?? 3}" aria-label="${esc(c.name)} score" style="--p:${v != null ? ((v - 1) / 4 * 100) : 0}%">
         <div class="quick">${[1,2,3,4,5].map(q => `<button data-q="${q}" class="${v === q ? "on" : ""}">${q}.0</button>`).join("")}</div>
-        ${c.levels ? `<button class="lvall" data-all aria-expanded="false">${ic("list")} <span>Show rubric</span>${ic("chev")}</button><div class="rubpanel" hidden><div class="guide" aria-live="polite">${guideHTML(c, v)}</div><div class="lvlist">${c.levels.map((d, k) => `<button class="rlv l${k + 1}" data-lv="${k + 1}"><span class="n">${k + 1}</span><span><b>${LEVELS[k]}</b><span class="d">${esc(d)}</span></span></button>`).join("")}<p class="muted" style="margin:6px 2px 0;font-size:12.5px">Tap a level to set that score, then fine-tune with − / +.</p></div></div>` : ""}</div>
-      <div class="cmtwrap"><label for="cmt-${esc(c.id)}">Why this score? <span style="font-weight:400">(optional)</span></label><textarea class="cmt" id="cmt-${esc(c.id)}" data-cmt="${esc(c.id)}" maxlength="${COMMENT_MAX}" rows="2" placeholder="What stood out, or what held this part back"${S.config.locked ? " disabled" : ""}>${esc(J.notes[c.id] || "")}</textarea><div class="cmtcount" aria-hidden="true">${(J.notes[c.id] || "").length}/${COMMENT_MAX}</div></div></div>`; }).join("")}
+        ${c.levels ? `<button class="lvall" data-all aria-expanded="false">${ic("list")} <span>Show rubric</span>${ic("chev")}</button><div class="rubpanel" hidden><div class="guide" aria-live="polite">${guideHTML(c, v)}</div><div class="lvlist">${c.levels.map((d, k) => `<button class="rlv l${k + 1}" data-lv="${k + 1}"><span class="n">${k + 1}</span><span><b>${LEVELS[k]}</b><span class="d">${esc(d)}</span></span></button>`).join("")}<p class="muted" style="margin:6px 2px 0;font-size:12.5px">Tap a level to set that score, then fine-tune with − / +.</p></div></div>` : ""}</div></div>`; }).join("")}
     </div>
+    <div class="card cmtcard"><label for="cmt-overall"><b>Comments for this team</b> <span class="muted" style="font-weight:400">(optional)</span></label>
+      <p class="muted" style="margin:2px 0 8px;font-size:13.5px">What stood out, and what could be better. Only organizers see this.</p>
+      <textarea class="cmt" id="cmt-overall" data-cmt="overall" maxlength="${COMMENT_MAX}" rows="6" placeholder="e.g. Strong demo and clear persona; the app crashed once on upload."${S.config.locked ? " disabled" : ""}>${esc(J.notes.overall || "")}</textarea>
+      <div class="cmtcount" aria-hidden="true">${(J.notes.overall || "").length}/${COMMENT_MAX}</div></div>
     <div class="totalbar" id="tbar"><div class="ring"><svg viewBox="0 0 66 66"><circle class="bg" cx="33" cy="33" r="28"/><circle class="fg" id="ringfg" cx="33" cy="33" r="28" stroke-dasharray="175.9" stroke-dashoffset="175.9"/></svg><span class="n" id="tot">0.0</span></div>
     <div class="mid"><div class="lbl" id="totmax"></div><div class="msg" id="tmsg"></div></div><button class="primary" id="submit">${existing ? "Update score" : "Submit score"}</button></div>`, true);
   document.getElementById("rub").onclick = showRubric;
@@ -906,10 +922,15 @@ function renderScoreSheet() {
     if (all) all.onclick = () => { const open = panel.hidden; panel.hidden = !open; all.classList.toggle("open", open); all.setAttribute("aria-expanded", String(open)); all.querySelector("span").textContent = open ? "Hide rubric" : "Show rubric"; };
     crit.querySelectorAll("[data-lv]").forEach(b => b.onclick = () => set(Number(b.dataset.lv)));
     crit.querySelectorAll("[data-n]").forEach(n => n.onclick = () => set((J.draft[cid] ?? 3) + Number(n.dataset.n) / 10));
-    const ta = crit.querySelector("[data-cmt]"), cnt = crit.querySelector(".cmtcount");
-    if (ta) ta.addEventListener("input", () => { J.notes[cid] = ta.value; saveDraft(); cnt.textContent = `${ta.value.length}/${COMMENT_MAX}`; updateTotalBar(); });
   });
   document.getElementById("submit").onclick = submitScore;
+  const ta = document.getElementById("cmt-overall"), cnt = $app.querySelector(".cmtcard .cmtcount");
+  if (ta) {
+    ta.addEventListener("input", () => { J.notes.overall = ta.value; saveDraft(); cnt.textContent = `${ta.value.length}/${COMMENT_MAX}`; updateTotalBar(); });
+    // while typing on a phone the keyboard is up: hide the floating total bar so it can't jump around the screen
+    ta.addEventListener("focus", () => document.body.classList.add("typing"));
+    ta.addEventListener("blur", () => document.body.classList.remove("typing"));
+  }
   const disc = document.getElementById("discardDraft");
   if (disc) disc.onclick = () => { clearDraft(myJudge().id, team.id); J.restored = false; J.draft = existing ? { ...(existing.scores || {}) } : {}; J.notes = existing ? { ...(existing.comments || {}) } : {}; renderJudge(); toast("Discarded unsent changes"); };
   updateTotalBar(true);
@@ -954,7 +975,8 @@ async function submitScore() {
   const team = S.teams.find(t => t.id === J.teamId), me = myJudge(), t = draftTotal(), key = totalKey(t);
   const existing = myScores().find(s => s.teamId === team.id);
   const notes = cleanNotes(J.notes), nNotes = Object.keys(notes).length;
-  const breakdown = S.config.rubric.map(c => `<tr><td>${esc(c.name)}${notes[c.id] ? `<div class="muted" style="font-size:12.5px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(notes[c.id])}</div>` : ""}</td><td class="num">${J.draft[c.id].toFixed(1)}</td></tr>`).join("") + `<tr><td><b>Total</b></td><td class="num"><b>${fmt(t)}</b></td></tr>`;
+  const breakdown = S.config.rubric.map(c => `<tr><td>${esc(c.name)}</td><td class="num">${J.draft[c.id].toFixed(1)}</td></tr>`).join("") + `<tr><td><b>Total</b></td><td class="num"><b>${fmt(t)}</b></td></tr>`
+    + (notes.overall ? `<tr><td colspan="2"><div class="muted" style="font-size:12.5px">Your comment</div><div style="font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(notes.overall)}</div></td></tr>` : "");
   if (!await modal({ title: `${existing ? "Update" : "Submit"} ${fmt(t)} for ${team.name}?`, body: `<table>${breakdown}</table>`, ok: existing ? "Update score" : "Submit score" })) return;
   const btn = document.getElementById("submit"); if (btn) { btn.disabled = true; btn.innerHTML = `<span class="spin"></span>`; }
   try {
@@ -1085,17 +1107,15 @@ function adminBoard(el) {
 }
 
 // "Comments" button on a team's score: opens every judge's comments for that team, grouped by rubric section
-function teamCommentCount(r) { return r.mine.reduce((n, s) => n + Object.values(s.comments || {}).filter(v => String(v).trim()).length, 0); }
+function teamCommentCount(r) { return r.mine.filter(s => commentItems(s).length).length; }
 function cmtButton(r) { const n = teamCommentCount(r); return `<button class="cmtbtn${n ? "" : " none"}" data-cmts="${esc(r.t.id)}" aria-label="View judges' comments for ${esc(r.t.name)}">${ic("list")} ${n ? `Comments (${n})` : "No comments"}</button>`; }
 function bindComments(el, rows, judges) {
   el.querySelectorAll("[data-cmts]").forEach(b => b.onclick = () => {
     const r = rows.find(x => x.t.id === b.dataset.cmts); if (!r) return;
     const jname = s => judges.find(j => j.id === s.judgeId)?.name || s.judgeName || "Judge";
-    const secs = S.config.rubric.map(c => {
-      const items = r.mine.filter(s => String(s.comments?.[c.id] ?? "").trim()).sort((a, b) => jname(a).localeCompare(jname(b)))
-        .map(s => `<li><div class="who"><b>${esc(jname(s))}</b> · gave ${s.scores?.[c.id] != null ? Number(s.scores[c.id]).toFixed(1) : "–"}</div><div class="txt">${esc(s.comments[c.id])}</div></li>`);
-      return `<div class="cmtsec"><h4>${esc(c.name)}</h4>${items.length ? `<ul class="cmts" style="margin:0">${items.join("")}</ul>` : `<p class="muted" style="margin:0;font-size:13.5px">No comments for this section.</p>`}</div>`;
-    }).join("");
+    const list = r.mine.filter(s => commentItems(s).length).sort((a, b) => jname(a).localeCompare(jname(b)))
+      .map(s => `<li><div class="who"><b>${esc(jname(s))}</b> · total ${fmt(s.total)}</div>${commentItems(s).map(x => `${x.label ? `<div class="who" style="margin-top:6px">${esc(x.label)}</div>` : ""}<div class="txt">${esc(x.text)}</div>`).join("")}</li>`);
+    const secs = list.length ? `<ul class="cmts" style="margin:0">${list.join("")}</ul>` : `<p class="muted" style="margin:0">No comments yet.</p>`;
     modal({ title: `Comments · ${r.t.name}`, body: `<p class="muted" style="margin:0 0 12px">${r.mine.length} of ${judges.length} judges scored · average ${r.avg != null ? fmt(r.avg) : "–"}</p>${secs}`, ok: "Close", cancel: null, tall: true });
   });
 }
@@ -1132,8 +1152,8 @@ function boardScores(teams, judges, sc, rows) {
 // judges' written reasons, shown under each team's score table
 function teamComments(mine, judges) {
   const rub = S.config.rubric, items = [];
-  judges.forEach(j => { const s = mine.find(x => x.judgeId === j.id); if (!s?.comments) return;
-    rub.forEach(c => { const v = s.comments[c.id]; if (v) items.push(`<li><div class="who"><b>${esc(j.name)}</b> · ${esc(c.name)} · ${s.scores?.[c.id] != null ? Number(s.scores[c.id]).toFixed(1) : "–"}</div><div class="txt">${esc(v)}</div></li>`); }); });
+  judges.forEach(j => { const s = mine.find(x => x.judgeId === j.id); if (!s) return;
+    commentItems(s).forEach(x => items.push(`<li><div class="who"><b>${esc(j.name)}</b>${x.label ? ` · ${esc(x.label)}` : ` · total ${fmt(s.total)}`}</div><div class="txt">${esc(x.text)}</div></li>`)); });
   return items.length ? `<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Judges' comments (${items.length})</summary><ul class="cmts">${items.join("")}</ul></details>` : "";
 }
 
