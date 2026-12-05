@@ -157,7 +157,7 @@ mark{background:#fff3b0;border-radius:4px;padding:0 2px}
 .crit .num{flex:none;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:#eef0f8;color:var(--muted);font-size:13px;font-weight:600;transition:background .2s,color .2s}
 .crit.has .num{background:var(--blue);color:#fff}
 .crit .desc{margin:2px 0 0 38px}
-.cmtcard textarea.cmt{min-height:150px;resize:vertical;font-size:16px;line-height:1.45;width:100%}
+.cmtcard textarea.cmt{min-height:210px;resize:vertical;font-size:16px;line-height:1.45;width:100%}
 .cmtcard .cmtcount{text-align:right;font-size:12px;color:var(--muted);margin:3px 2px 0}
 @media(max-width:700px){body.typing .totalbar{display:none}}
 .crit .cmtwrap{margin-top:10px}
@@ -886,9 +886,9 @@ function renderScoreSheet() {
         <div class="quick">${[1,2,3,4,5].map(q => `<button data-q="${q}" class="${v === q ? "on" : ""}">${q}.0</button>`).join("")}</div>
         ${c.levels ? `<button class="lvall" data-all aria-expanded="false">${ic("list")} <span>Show rubric</span>${ic("chev")}</button><div class="rubpanel" hidden><div class="guide" aria-live="polite">${guideHTML(c, v)}</div><div class="lvlist">${c.levels.map((d, k) => `<button class="rlv l${k + 1}" data-lv="${k + 1}"><span class="n">${k + 1}</span><span><b>${LEVELS[k]}</b><span class="d">${esc(d)}</span></span></button>`).join("")}<p class="muted" style="margin:6px 2px 0;font-size:12.5px">Tap a level to set that score, then fine-tune with − / +.</p></div></div>` : ""}</div></div>`; }).join("")}
     </div>
-    <div class="card cmtcard"><label for="cmt-overall"><b>Comments for this team</b> <span class="muted" style="font-weight:400">(optional)</span></label>
+    <div class="card cmtcard"><label for="cmt-overall"><b>Feedback for this team</b> <span class="muted" style="font-weight:400">(optional)</span></label>
       <p class="muted" style="margin:2px 0 8px;font-size:13.5px">What stood out, and what could be better. Only organizers see this.</p>
-      <textarea class="cmt" id="cmt-overall" data-cmt="overall" maxlength="${COMMENT_MAX}" rows="6" placeholder="e.g. Strong demo and clear persona; the app crashed once on upload."${S.config.locked ? " disabled" : ""}>${esc(J.notes.overall || "")}</textarea>
+      <textarea class="cmt" id="cmt-overall" data-cmt="overall" maxlength="${COMMENT_MAX}" rows="8" placeholder="e.g. Strong pitch and clear persona; the demo crashed once on upload."${S.config.locked ? " disabled" : ""}>${esc(J.notes.overall || "")}</textarea>
       <div class="cmtcount" aria-hidden="true">${(J.notes.overall || "").length}/${COMMENT_MAX}</div></div>
     <div class="totalbar" id="tbar"><div class="ring"><svg viewBox="0 0 66 66"><circle class="bg" cx="33" cy="33" r="28"/><circle class="fg" id="ringfg" cx="33" cy="33" r="28" stroke-dasharray="175.9" stroke-dashoffset="175.9"/></svg><span class="n" id="tot">0.0</span></div>
     <div class="mid"><div class="lbl" id="totmax"></div><div class="msg" id="tmsg"></div></div><button class="primary" id="submit">${existing ? "Update score" : "Submit score"}</button></div>`, true);
@@ -976,7 +976,7 @@ async function submitScore() {
   const existing = myScores().find(s => s.teamId === team.id);
   const notes = cleanNotes(J.notes), nNotes = Object.keys(notes).length;
   const breakdown = S.config.rubric.map(c => `<tr><td>${esc(c.name)}</td><td class="num">${J.draft[c.id].toFixed(1)}</td></tr>`).join("") + `<tr><td><b>Total</b></td><td class="num"><b>${fmt(t)}</b></td></tr>`
-    + (notes.overall ? `<tr><td colspan="2"><div class="muted" style="font-size:12.5px">Your comment</div><div style="font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(notes.overall)}</div></td></tr>` : "");
+    + (notes.overall ? `<tr><td colspan="2"><div class="muted" style="font-size:12.5px">Your feedback</div><div style="font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(notes.overall)}</div></td></tr>` : "");
   if (!await modal({ title: `${existing ? "Update" : "Submit"} ${fmt(t)} for ${team.name}?`, body: `<table>${breakdown}</table>`, ok: existing ? "Update score" : "Submit score" })) return;
   const btn = document.getElementById("submit"); if (btn) { btn.disabled = true; btn.innerHTML = `<span class="spin"></span>`; }
   try {
@@ -1108,15 +1108,15 @@ function adminBoard(el) {
 
 // "Comments" button on a team's score: opens every judge's comments for that team, grouped by rubric section
 function teamCommentCount(r) { return r.mine.filter(s => commentItems(s).length).length; }
-function cmtButton(r) { const n = teamCommentCount(r); return `<button class="cmtbtn${n ? "" : " none"}" data-cmts="${esc(r.t.id)}" aria-label="View judges' comments for ${esc(r.t.name)}">${ic("list")} ${n ? `Comments (${n})` : "No comments"}</button>`; }
+function cmtButton(r) { const n = teamCommentCount(r); return `<button class="cmtbtn${n ? "" : " none"}" data-cmts="${esc(r.t.id)}" aria-label="View judges' feedback for ${esc(r.t.name)}">${ic("list")} ${n ? `Feedback (${n})` : "No feedback"}</button>`; }
 function bindComments(el, rows, judges) {
   el.querySelectorAll("[data-cmts]").forEach(b => b.onclick = () => {
     const r = rows.find(x => x.t.id === b.dataset.cmts); if (!r) return;
     const jname = s => judges.find(j => j.id === s.judgeId)?.name || s.judgeName || "Judge";
     const list = r.mine.filter(s => commentItems(s).length).sort((a, b) => jname(a).localeCompare(jname(b)))
       .map(s => `<li><div class="who"><b>${esc(jname(s))}</b> · total ${fmt(s.total)}</div>${commentItems(s).map(x => `${x.label ? `<div class="who" style="margin-top:6px">${esc(x.label)}</div>` : ""}<div class="txt">${esc(x.text)}</div>`).join("")}</li>`);
-    const secs = list.length ? `<ul class="cmts" style="margin:0">${list.join("")}</ul>` : `<p class="muted" style="margin:0">No comments yet.</p>`;
-    modal({ title: `Comments · ${r.t.name}`, body: `<p class="muted" style="margin:0 0 12px">${r.mine.length} of ${judges.length} judges scored · average ${r.avg != null ? fmt(r.avg) : "–"}</p>${secs}`, ok: "Close", cancel: null, tall: true });
+    const secs = list.length ? `<ul class="cmts" style="margin:0">${list.join("")}</ul>` : `<p class="muted" style="margin:0">No feedback yet.</p>`;
+    modal({ title: `Feedback · ${r.t.name}`, body: `<p class="muted" style="margin:0 0 12px">${r.mine.length} of ${judges.length} judges scored · average ${r.avg != null ? fmt(r.avg) : "–"}</p>${secs}`, ok: "Close", cancel: null, tall: true });
   });
 }
 
@@ -1154,7 +1154,7 @@ function teamComments(mine, judges) {
   const rub = S.config.rubric, items = [];
   judges.forEach(j => { const s = mine.find(x => x.judgeId === j.id); if (!s) return;
     commentItems(s).forEach(x => items.push(`<li><div class="who"><b>${esc(j.name)}</b>${x.label ? ` · ${esc(x.label)}` : ` · total ${fmt(s.total)}`}</div><div class="txt">${esc(x.text)}</div></li>`)); });
-  return items.length ? `<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Judges' comments (${items.length})</summary><ul class="cmts">${items.join("")}</ul></details>` : "";
+  return items.length ? `<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Judges' feedback (${items.length})</summary><ul class="cmts">${items.join("")}</ul></details>` : "";
 }
 
 // best team in each rubric criterion (for category prizes like "Most creative")

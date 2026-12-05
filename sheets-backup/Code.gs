@@ -133,7 +133,7 @@ const when_ = iso => (iso ? Utilities.formatDate(new Date(iso), TZ, 'MMM d, h:mm
 function writeScores_(ss, scores, now) {
   const sh = sheet_(ss, 'Scores');
   const head = ['Division', 'Team', 'Judge', 'Judge email', ...RUBRIC.map(c => c.name), 'Total',
-    'Comments', 'Last submitted / edited'];
+    'Feedback', 'Last submitted / edited'];
   const rows = scores
     .slice()
     .sort((a, b) => a.division.localeCompare(b.division) || a.team.localeCompare(b.team) || a.judge.localeCompare(b.judge))
@@ -180,7 +180,7 @@ function logHistory_(ss, scores, now) {
   const seen = JSON.parse(props.getProperty('seen') || 'null');
   const sh = sheet_(ss, 'History');
   if (sh.getLastRow() === 0) {
-    sh.appendRow(['Logged at', 'What happened', 'Division', 'Team', 'Judge', ...RUBRIC.map(c => c.name), 'Total', 'Previous total', 'Comments']);
+    sh.appendRow(['Logged at', 'What happened', 'Division', 'Team', 'Judge', ...RUBRIC.map(c => c.name), 'Total', 'Previous total', 'Feedback']);
     sh.getRange(1, 1, 1, 9 + RUBRIC.length).setFontWeight('bold');
     sh.setFrozenRows(1);
   }
