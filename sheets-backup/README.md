@@ -5,7 +5,7 @@ A Google Sheet that copies every judge's scores from the site every 5 minutes, s
 | Tab | What's in it |
 | --- | --- |
 | **Rankings** | Each team's rank, how many judges scored it, average total (out of 25) and average for each rubric part, by division. |
-| **Scores** | One row per judge per team: all 5 part scores, total, the judge's comments, and when it was last submitted or edited. Rewritten every sync. |
+| **Scores** | One row per judge per team: all 5 part scores, total, the judge's feedback, and when it was last submitted or edited. Rewritten every sync. |
 | **History** | A permanent log. A line is added whenever a score is **new**, **edited** (with the previous total) or **deleted on the site**. Never overwritten, so it keeps old versions. |
 
 ## Setup (about 3 minutes, once)

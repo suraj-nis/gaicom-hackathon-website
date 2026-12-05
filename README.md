@@ -19,8 +19,8 @@ Direct links if you want to skip the first screens: [organizers](https://gaicom-
 4. Score each criterion from **1.0 to 5.0 with one decimal** (slider, whole-number buttons, or − / + for tenths). **Show rubric** under any part (hidden by default) shows what the current score means, updating live, plus all 5 levels; tapping a level sets that score. Then submit.
    - **Judging rubric** (team list) / **Full rubric** (score sheet) opens the whole rubric on any screen. Organizers have a **Rubric** button on the Leaderboard.
    - Below the 5 parts there's one optional **Feedback for this team** box (up to 1,000 characters). It's saved with the score and only organizers see it. While the judge is typing, the floating total bar hides so the phone keyboard can't push it around.
-   - Unsent scores and comments are saved **on the judge's phone** as they work. If the page reloads or the browser closes before they press Submit, reopening the site brings them back to that team with their work restored (a banner offers **Discard**). Teams with unsent work show **Not submitted** in the team list. Submitting, or leaving with **Leave**, clears it.
-5. They can **edit** a score later, as long as scoring is still open. Comments can be edited the same way.
+   - Unsent scores and feedback are saved **on the judge's phone** as they work. If the page reloads or the browser closes before they press Submit, reopening the site brings them back to that team with their work restored (a banner offers **Discard**). Teams with unsent work show **Not submitted** in the team list. Submitting, or leaving with **Leave**, clears it.
+5. They can **edit** a score later, as long as scoring is still open. Feedback can be edited the same way.
 
 **No ties:** a judge can't give two teams the same total. If they try, the site blocks it and says which team already has that total. This is enforced by the database rules, not just the page, so it can't be bypassed.
 
@@ -59,7 +59,7 @@ Open the link → **I'm an organizer**, then sign in with an approved Google acc
 
 ## Backup: live Google Sheet
 
-A Google Apps Script copies every score, comment and edit into a Google Sheet every 5 minutes (Rankings, Scores, and a History log that keeps old versions), so there's a second copy if the site goes down. One-time setup: [`sheets-backup/README.md`](sheets-backup/README.md). Sync it again with **GAICOM backup → Sync now** before announcing winners.
+A Google Apps Script copies every score, piece of feedback and edit into a Google Sheet every 5 minutes (Rankings, Scores, and a History log that keeps old versions), so there's a second copy if the site goes down. It's free, only reads from the site, and turns its timer off by itself at the end of Monday, Dec 7 (`STOP_AT` in `sheets-backup/Code.gs`). One-time setup: [`sheets-backup/README.md`](sheets-backup/README.md). Sync it again with **GAICOM backup → Sync now** before announcing winners.
 
 ## Tech
 
@@ -89,7 +89,7 @@ firebase.json       Firebase Hosting + Firestore config
 | `participants/{id}` | student name, team, check-in status/time (organizers only; names are never in the code) |
 
 ### Security rules, in plain English
-- Only admins can change the rubric, teams, judges, or delete scores.
+- Only admins can change teams, judges, check-ins and settings, or delete scores. (The rubric lives in the code, so changing it means a code change.)
 - A judge can only write scores as themselves, only while signed in with the email the admin entered, and only for teams in their own panel.
 - Every score needs a matching "lock" for its total, and a lock can only exist once per judge per total. **That's what makes ties impossible.**
 - Nobody can write once scoring is closed.
@@ -103,7 +103,9 @@ firebase.json       Firebase Hosting + Firestore config
 
 ## Deploying
 
-**Site changes** (`public/`): pushing to `main` deploys automatically via GitHub Actions (set up with `firebase init hosting:github`).
+**Site changes** (`public/`): pushing to `main` deploys automatically via GitHub Actions (set up with `firebase init hosting:github`), usually live within a minute. Pull requests get their own preview link first, so for changes from collaborators: work on a branch → open a PR → check the preview → merge.
+
+`firestore.rules` is **not** deployed automatically; publish it with the command below or in the Firebase console. `sheets-backup/` is not part of the site; it's pasted into the Google Sheet's Apps Script (see its README).
 
 **Manual deploy** (site + rules):
 ```bash
@@ -146,6 +148,6 @@ If a limit is ever hit, the site pauses until the next day (midnight Pacific). N
 | Judge on the wrong panel | Judges tab → **Move to MS/HS** (only before they've scored). |
 | Judge on both panels | Add them in **both** divisions with the same email. They sign in once and switch panels from their team list; each panel keeps its own scores and no-tie rule. |
 | Admin sees "isn't on the organizer list" | Add their email in **Links & settings → Admins** (they must sign in with Google using exactly that account). |
-| Google sign-in popup doesn't open | Allow popups for the site, or use the email link option. |
+| Google sign-in doesn't finish | Try again (it opens Google's page, then comes back). If it keeps failing, use **Email me a sign-in link**. |
 | Sign-in link email didn't arrive | Check spam; it comes from `noreply@gaicom-judging.firebaseapp.com`. |
 | Need to wipe everything after the event | Remove judges (deletes their scores) and teams in the admin tabs, or delete collections in the Firebase console. |
