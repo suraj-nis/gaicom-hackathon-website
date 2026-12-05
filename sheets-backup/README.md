@@ -23,12 +23,13 @@ Use the Google account that owns the Firebase project (suraj.nistala2@gmail.com)
 6. Google asks for permission: **Review permissions** → pick your account → **Advanced** → **Go to (project name) (unsafe)** → **Allow**. ("Unsafe" just means Google hasn't reviewed a script you wrote yourself.)
 7. Go back to the Sheet. You'll see the three tabs filled in, and a **GAICOM backup** menu (reload the Sheet if it's not there yet).
 
-That's it. It syncs every 5 minutes on its own, even with the Sheet closed.
+That's it. It syncs every 5 minutes on its own, even with the Sheet closed, and **turns itself off at the end of Monday, Dec 7** (`STOP_AT` at the top of `Code.gs`; change it and run **setup** again to extend). **Sync now** still works after that.
 
 ## Using it
 
 - **GAICOM backup → Sync now** pulls the latest scores right away (do this right before announcing winners).
-- **Stop automatic sync** / **Turn on automatic sync** pause and resume it. Stop it after the hackathon.
+- **Stop automatic sync** / **Turn on automatic sync** pause and resume it. It also stops by itself after `STOP_AT`.
+- It's free: Google Sheets and Apps Script cost nothing on a regular Google account.
 - Share the Sheet with gaicomnj@gmail.com (Share button) so GAICOM has it too. Give **Viewer** access unless they need to edit.
 - Don't type into the **Scores** or **Rankings** tabs; each sync rewrites them. **History** is only ever added to.
 

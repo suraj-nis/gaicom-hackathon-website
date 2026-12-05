@@ -14,6 +14,9 @@
 const PROJECT = 'gaicom-judging';
 const TZ = 'America/New_York';
 const SYNC_EVERY_MINUTES = 5; // Apps Script allows 1, 5, 10, 15 or 30
+// Automatic sync turns itself off after this time (end of Monday Dec 7, New York time).
+// Change it and run setup again to extend. "Sync now" in the menu still works after it stops.
+const STOP_AT = new Date('2026-12-08T00:00:00-05:00');
 // Must match RUBRIC in public/index.html
 const RUBRIC = [
   { id: 'impact', name: 'Problem & Impact' },
@@ -30,9 +33,10 @@ const commentText_ = s => [s.comments.overall || '', ...RUBRIC.filter(c => s.com
 /** Run once: makes the tabs, does a first sync, and starts the timer. */
 function setup() {
   ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
+  if (new Date() >= STOP_AT) { sync(); SpreadsheetApp.getActive().toast('Synced once. Automatic sync is past its stop date (STOP_AT in Code.gs).', 'GAICOM backup', 10); return; }
   ScriptApp.newTrigger('sync').timeBased().everyMinutes(SYNC_EVERY_MINUTES).create();
   sync();
-  SpreadsheetApp.getActive().toast(`Backup is on. It syncs every ${SYNC_EVERY_MINUTES} minutes.`, 'GAICOM backup', 8);
+  SpreadsheetApp.getActive().toast(`Backup is on. It syncs every ${SYNC_EVERY_MINUTES} minutes until ${Utilities.formatDate(STOP_AT, TZ, 'EEE MMM d, h:mm a')}.`, 'GAICOM backup', 8);
 }
 
 /** Stops the automatic sync (the sheet keeps its data). */
@@ -49,7 +53,10 @@ function onOpen() {
     .addToUi();
 }
 
-function sync() {
+function sync(e) {
+  // a timed run after the stop date: do one last sync, then switch the timer off
+  const autoRun = !!(e && e.triggerUid);
+  if (autoRun && new Date() >= STOP_AT) ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return;
   try {
